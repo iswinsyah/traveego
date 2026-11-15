@@ -31,15 +31,115 @@ if (!is_dir($postsDir)) {
 }
 
 // =========================================================================
-// AUTONOMOUS DAILY ARTICLE GENERATOR (SELF-TRIGGERING WEB-CRON)
+// AUTONOMOUS DAILY ARTICLE GENERATOR (SELF-TRIGGERING WEB-CRON & PERPETUAL ROLLING)
 // =========================================================================
+function ensurePerpetualCalendar(&$calendar, $calendarFile, $now) {
+    if (!$calendar) $calendar = ['schedule' => []];
+    $schedule = &$calendar['schedule'];
+
+    $maxPublishAt = $now;
+    $existingSlugs = [];
+    foreach ($schedule as $s) {
+        $p = $s['publish_at'] ?? '';
+        if ($p > $maxPublishAt) $maxPublishAt = $p;
+        if (!empty($s['slug'])) $existingSlugs[$s['slug']] = true;
+    }
+
+    $nowTime = strtotime($now);
+    $maxTime = strtotime($maxPublishAt);
+    $daysAhead = ($maxTime - $nowTime) / 86400;
+
+    // Jika sisa antrean jadwal di masa depan kurang dari 10 hari, tambah otomatis 14 hari ke depan (2x sehari)
+    if ($daysAhead < 10) {
+        $baseTopics = [
+            ['title' => 'Sewa Drop Off Jakarta ke {dest} All-In via Tol Trans Jawa', 'slug_prefix' => 'sewa-drop-off-jakarta-ke-{dest_slug}', 'kw' => 'sewa drop off jakarta ke {dest_lower}', 'cat' => 'Info Tarif & Rute'],
+            ['title' => 'Carter Mobil Drop Off Bandara Soetta ke {dest} Door to Door', 'slug_prefix' => 'carter-drop-off-bandara-soetta-ke-{dest_slug}', 'kw' => 'drop off bandara soetta ke {dest_lower}', 'cat' => 'Layanan Bandara'],
+            ['title' => 'Tips Perjalanan Cepat Drop Off Jabodetabek ke {dest} Bebas Macet', 'slug_prefix' => 'tips-perjalanan-drop-off-ke-{dest_slug}', 'kw' => 'tips drop off ke {dest_lower}', 'cat' => 'Tips Perjalanan'],
+            ['title' => 'Panduan Rincian Tarif Tol & BBM Drop Off Jakarta ke {dest}', 'slug_prefix' => 'panduan-tarif-tol-drop-off-jakarta-ke-{dest_slug}', 'kw' => 'tarif drop off jakarta ke {dest_lower}', 'cat' => 'Info Tarif & Rute'],
+            ['title' => 'Kenyamanan Sewa Drop Off Keluarga ke {dest} dengan Innova Reborn', 'slug_prefix' => 'kenyamanan-drop-off-keluarga-ke-{dest_slug}', 'kw' => 'drop off keluarga ke {dest_lower}', 'cat' => 'Panduan Armada'],
+            ['title' => 'Keunggulan Sewa Drop Off Eksekutif Antar Kota ke {dest} Tanpa DP', 'slug_prefix' => 'keunggulan-drop-off-eksekutif-ke-{dest_slug}', 'kw' => 'drop off eksekutif ke {dest_lower}', 'cat' => 'Tips Perjalanan'],
+        ];
+
+        $destinations = [
+            ['name' => 'Bandung Raya', 'slug' => 'bandung-raya'],
+            ['name' => 'Cirebon', 'slug' => 'cirebon'],
+            ['name' => 'Semarang', 'slug' => 'semarang'],
+            ['name' => 'Solo Surakarta', 'slug' => 'solo-surakarta'],
+            ['name' => 'Yogyakarta', 'slug' => 'yogyakarta'],
+            ['name' => 'Surabaya', 'slug' => 'surabaya'],
+            ['name' => 'Malang Batu', 'slug' => 'malang-batu'],
+            ['name' => 'Tegal Brebes', 'slug' => 'tegal-brebes'],
+            ['name' => 'Pekalongan', 'slug' => 'pekalongan'],
+            ['name' => 'Purwokerto', 'slug' => 'purwokerto'],
+            ['name' => 'Sukabumi', 'slug' => 'sukabumi'],
+            ['name' => 'Puncak Cianjur', 'slug' => 'puncak-cianjur']
+        ];
+
+        $currentSlotDate = date('Y-m-d', max($nowTime, $maxTime));
+        $addedAny = false;
+
+        for ($d = 1; $d <= 14; $d++) {
+            $slotDate = date('Y-m-d', strtotime("+$d days", strtotime($currentSlotDate)));
+            
+            // 2 slot per hari: 08:00 WIB (Pagi) dan 17:00 WIB (Sore)
+            $slots = [
+                ['time' => '08:00:00', 'label' => 'Pagi'],
+                ['time' => '17:00:00', 'label' => 'Sore']
+            ];
+
+            foreach ($slots as $sInfo) {
+                $publishAt = "{$slotDate} {$sInfo['time']}";
+                $dest = $destinations[array_rand($destinations)];
+                $tpl = $baseTopics[array_rand($baseTopics)];
+
+                $title = str_replace('{dest}', $dest['name'], $tpl['title']);
+                $slugBase = str_replace('{dest_slug}', $dest['slug'], $tpl['slug_prefix']);
+                $kw = str_replace('{dest_lower}', strtolower($dest['name']), $tpl['kw']);
+
+                $slug = $slugBase;
+                $counter = 1;
+                while (isset($existingSlugs[$slug])) {
+                    $slug = $slugBase . '-' . date('my', strtotime($slotDate)) . ($counter > 1 ? "-$counter" : '');
+                    $counter++;
+                }
+                $existingSlugs[$slug] = true;
+
+                $schedule[] = [
+                    'day' => date('l', strtotime($slotDate)) . " ({$sInfo['label']})",
+                    'publish_at' => $publishAt,
+                    'type' => 'post',
+                    'executor' => 'Mbak Maya',
+                    'title' => $title,
+                    'slug' => $slug,
+                    'seed_keyword' => $kw,
+                    'intent' => 'Commercial & Informational',
+                    'target_url' => '/blog/' . $slug,
+                    'status' => 'scheduled'
+                ];
+                $addedAny = true;
+            }
+        }
+
+        if ($addedAny) {
+            $calendar['updated_at'] = date('Y-m-d H:i:s');
+            $calendar['active_week'] = 'Pekan Berjalan (Auto-Rolling 2x Sehari Tanpa Jeda)';
+            @file_put_contents($calendarFile, json_encode($calendar, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+        }
+    }
+}
+
 function ensureDailyArticlesPublished($postsDir, $calendarFile, $matrixFile) {
     if (!file_exists($calendarFile)) return;
 
     $now = date('Y-m-d H:i:s');
     $calRaw = @file_get_contents($calendarFile);
     $calendar = json_decode($calRaw, true);
-    if (!$calendar || empty($calendar['schedule'])) return;
+    if (!$calendar) return;
+
+    // Pastikan antrean kalender terus bergulir di masa depan tanpa jeda
+    ensurePerpetualCalendar($calendar, $calendarFile, $now);
+
+    if (empty($calendar['schedule'])) return;
 
     // Load Cost Matrix Pak Hendra untuk data harga riil
     $matrix = [];
@@ -60,9 +160,14 @@ function ensureDailyArticlesPublished($postsDir, $calendarFile, $matrixFile) {
                 // Generate artikel Yoast SEO otomatis
                 $newPost = generateAutomatedArticle($item, $matrix);
                 @file_put_contents($postFile, json_encode($newPost, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+                $item['status'] = 'published';
                 $updatedAny = true;
             }
         }
+    }
+
+    if ($updatedAny) {
+        @file_put_contents($calendarFile, json_encode($calendar, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
     }
 }
 
