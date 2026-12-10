@@ -77,35 +77,39 @@ function ensurePerpetualCalendar(&$calendar, $calendarFile, $now) {
     $daysAhead = ($maxTime - $nowTime) / 86400;
 
     // Jika sisa antrean jadwal di masa depan kurang dari 10 hari, tambah otomatis mulai HARI INI s.d. 14 hari ke depan (2x sehari)
+    // KEBIJAKAN WILAYAH FOKUS (GEO-FENCE):
+    // Fokus 100% pada Drop off Jakarta, Drop off Jakarta Bandung, Drop off Bandung, Drop off Bandung Jakarta,
+    // Drop off Bandara Soetta / Soekarno-Hatta, Jabodetabek, Puncak/Bogor, & Bandung Raya.
+    // DILARANG membuat rute terlalu jauh (Jogja, Semarang, Surabaya, Solo, Malang, dll.) agar sopir tidak tekor balik kosong.
     if ($daysAhead < 10) {
         $baseTopics = [
-            ['title' => 'Sewa Drop Off Jakarta ke {dest} All-In via Tol Trans Jawa', 'slug_prefix' => 'sewa-drop-off-jakarta-ke-{dest_slug}', 'kw' => 'sewa drop off jakarta ke {dest_lower}', 'cat' => 'Info Tarif & Rute'],
-            ['title' => 'Carter Mobil Drop Off Bandara Soetta ke {dest} Door to Door', 'slug_prefix' => 'carter-drop-off-bandara-soetta-ke-{dest_slug}', 'kw' => 'drop off bandara soetta ke {dest_lower}', 'cat' => 'Layanan Bandara'],
-            ['title' => 'Tips Perjalanan Cepat Drop Off Jabodetabek ke {dest} Bebas Macet', 'slug_prefix' => 'tips-perjalanan-drop-off-ke-{dest_slug}', 'kw' => 'tips drop off ke {dest_lower}', 'cat' => 'Tips Perjalanan'],
-            ['title' => 'Panduan Rincian Tarif Tol & BBM Drop Off Jakarta ke {dest}', 'slug_prefix' => 'panduan-tarif-tol-drop-off-jakarta-ke-{dest_slug}', 'kw' => 'tarif drop off jakarta ke {dest_lower}', 'cat' => 'Info Tarif & Rute'],
-            ['title' => 'Kenyamanan Sewa Drop Off Keluarga ke {dest} dengan Innova Reborn', 'slug_prefix' => 'kenyamanan-drop-off-keluarga-ke-{dest_slug}', 'kw' => 'drop off keluarga ke {dest_lower}', 'cat' => 'Panduan Armada'],
-            ['title' => 'Keunggulan Sewa Drop Off Eksekutif Antar Kota ke {dest} Tanpa DP', 'slug_prefix' => 'keunggulan-drop-off-eksekutif-ke-{dest_slug}', 'kw' => 'drop off eksekutif ke {dest_lower}', 'cat' => 'Tips Perjalanan'],
-            ['title' => 'Layanan Antar Jemput Drop Off Privat ke {dest} 24 Jam Nonstop', 'slug_prefix' => 'layanan-antar-jemput-drop-off-ke-{dest_slug}', 'kw' => 'antar jemput drop off ke {dest_lower}', 'cat' => 'Info Tarif & Rute'],
-            ['title' => 'Estimasi Waktu Tempuh & Biaya Drop Off Jakarta ke {dest} Terbaru', 'slug_prefix' => 'estimasi-waktu-biaya-drop-off-ke-{dest_slug}', 'kw' => 'biaya drop off jakarta ke {dest_lower}', 'cat' => 'Info Tarif & Rute'],
+            ['title' => 'Drop Off Jakarta ke {dest} All-In Tol MBZ & BBM Tanpa DP', 'slug_prefix' => 'drop-off-jakarta-ke-{dest_slug}', 'kw' => 'drop off jakarta {dest_lower}', 'cat' => 'Drop Off Jakarta', 'allowed_zones' => ['bandung', 'bandara', 'bogor']],
+            ['title' => 'Layanan Drop Off Bandung ke {dest} Door to Door 24 Jam', 'slug_prefix' => 'drop-off-bandung-ke-{dest_slug}', 'kw' => 'drop off bandung {dest_lower}', 'cat' => 'Drop Off Bandung', 'allowed_zones' => ['jakarta', 'bandara', 'bogor']],
+            ['title' => 'Drop Off Bandara Soetta ke {dest} Privat Cepat & Tepat Waktu', 'slug_prefix' => 'drop-off-bandara-soetta-ke-{dest_slug}', 'kw' => 'drop off bandara soetta {dest_lower}', 'cat' => 'Drop Off Bandara Soetta', 'allowed_zones' => ['bandung', 'jakarta', 'bogor']],
+            ['title' => 'Sewa Mobil Drop Off Bandara Soekarno Hatta ke {dest} All-In', 'slug_prefix' => 'drop-off-bandara-soekarno-hatta-ke-{dest_slug}', 'kw' => 'drop off bandara soekarno hatta {dest_lower}', 'cat' => 'Drop Off Bandara Soetta', 'allowed_zones' => ['bandung', 'jakarta', 'bogor']],
+            ['title' => 'Panduan Tarif Drop Off Jakarta Bandung Area {dest} Terbaru', 'slug_prefix' => 'tarif-drop-off-jakarta-bandung-{dest_slug}', 'kw' => 'drop off jakarta bandung', 'cat' => 'Drop Off Jakarta Bandung', 'allowed_zones' => ['bandung']],
+            ['title' => 'Carter Drop Off Bandung Jakarta via Tol Cipularang Area {dest}', 'slug_prefix' => 'carter-drop-off-bandung-jakarta-{dest_slug}', 'kw' => 'drop off bandung jakarta', 'cat' => 'Drop Off Bandung Jakarta', 'allowed_zones' => ['jakarta']],
+            ['title' => 'Tips Sewa Mobil Drop Off Jakarta Menuju {dest} Hemat & Nyaman', 'slug_prefix' => 'tips-drop-off-jakarta-menuju-{dest_slug}', 'kw' => 'drop off jakarta', 'cat' => 'Drop Off Jakarta', 'allowed_zones' => ['bandung', 'bandara', 'bogor']],
+            ['title' => 'Antar Jemput Drop Off Bandung Privat ke {dest} Tanpa Uang Muka', 'slug_prefix' => 'antar-jemput-drop-off-bandung-{dest_slug}', 'kw' => 'drop off bandung', 'cat' => 'Drop Off Bandung', 'allowed_zones' => ['jakarta', 'bandara', 'bogor']],
         ];
 
         $destinations = [
-            ['name' => 'Bandung Raya', 'slug' => 'bandung-raya'],
-            ['name' => 'Cirebon', 'slug' => 'cirebon'],
-            ['name' => 'Semarang', 'slug' => 'semarang'],
-            ['name' => 'Solo Surakarta', 'slug' => 'solo-surakarta'],
-            ['name' => 'Yogyakarta', 'slug' => 'yogyakarta'],
-            ['name' => 'Surabaya', 'slug' => 'surabaya'],
-            ['name' => 'Malang Batu', 'slug' => 'malang-batu'],
-            ['name' => 'Tegal Brebes', 'slug' => 'tegal-brebes'],
-            ['name' => 'Pekalongan', 'slug' => 'pekalongan'],
-            ['name' => 'Purwokerto', 'slug' => 'purwokerto'],
-            ['name' => 'Sukabumi', 'slug' => 'sukabumi'],
-            ['name' => 'Puncak Cianjur', 'slug' => 'puncak-cianjur'],
-            ['name' => 'Garut Tasikmalaya', 'slug' => 'garut-tasikmalaya'],
-            ['name' => 'Kuningan Majalengka', 'slug' => 'kuningan-majalengka'],
-            ['name' => 'Lampung Merak', 'slug' => 'lampung-merak'],
-            ['name' => 'Karawang Purwakarta', 'slug' => 'karawang-purwakarta']
+            ['name' => 'Bandung Kota & Pasteur', 'slug' => 'bandung-pasteur', 'zone' => 'bandung'],
+            ['name' => 'Lembang & Dago Bandung', 'slug' => 'lembang-dago-bandung', 'zone' => 'bandung'],
+            ['name' => 'Cimahi & Padalarang Whoosh', 'slug' => 'cimahi-padalarang-whoosh', 'zone' => 'bandung'],
+            ['name' => 'Buah Batu & Bandung Timur', 'slug' => 'buah-batu-bandung-timur', 'zone' => 'bandung'],
+            ['name' => 'Soreang & Ciwidey Bandung', 'slug' => 'soreang-ciwidey-bandung', 'zone' => 'bandung'],
+            ['name' => 'Jakarta Selatan & Pusat', 'slug' => 'jakarta-selatan-pusat', 'zone' => 'jakarta'],
+            ['name' => 'Jakarta Barat & Jakarta Utara', 'slug' => 'jakarta-barat-utara', 'zone' => 'jakarta'],
+            ['name' => 'Jakarta Timur & Kelapa Gading', 'slug' => 'jakarta-timur-kelapa-gading', 'zone' => 'jakarta'],
+            ['name' => 'Bekasi & Cikarang', 'slug' => 'bekasi-cikarang', 'zone' => 'jakarta'],
+            ['name' => 'Depok & Cibubur', 'slug' => 'depok-cibubur', 'zone' => 'jakarta'],
+            ['name' => 'Tangerang, BSD & Serpong', 'slug' => 'tangerang-bsd-serpong', 'zone' => 'jakarta'],
+            ['name' => 'Bogor & Puncak Cisarua', 'slug' => 'bogor-puncak-cisarua', 'zone' => 'bogor'],
+            ['name' => 'Karawang & Purwakarta', 'slug' => 'karawang-purwakarta', 'zone' => 'bogor'],
+            ['name' => 'Bandara Soekarno-Hatta (T1, T2, T3)', 'slug' => 'bandara-soekarno-hatta', 'zone' => 'bandara'],
+            ['name' => 'Bandara Soetta Cengkareng', 'slug' => 'bandara-soetta-cengkareng', 'zone' => 'bandara'],
+            ['name' => 'Bandara Halim Perdanakusuma', 'slug' => 'bandara-halim-perdanakusuma', 'zone' => 'bandara']
         ];
 
         // Jika kalender sudah tertinggal di masa lalu, mulai dari HARI INI (offset 0), bukan besok!
@@ -128,8 +132,12 @@ function ensurePerpetualCalendar(&$calendar, $calendarFile, $now) {
                 if (isset($existingDates[$slotKey])) continue;
 
                 $publishAt = "{$slotDate} {$sInfo['time']}";
-                $dest = $destinations[array_rand($destinations)];
                 $tpl = $baseTopics[array_rand($baseTopics)];
+                $allowedZones = $tpl['allowed_zones'] ?? ['bandung', 'jakarta', 'bandara', 'bogor'];
+                $validDests = array_values(array_filter($destinations, function($dItem) use ($allowedZones) {
+                    return in_array($dItem['zone'], $allowedZones, true);
+                }));
+                $dest = !empty($validDests) ? $validDests[array_rand($validDests)] : $destinations[0];
 
                 $title = str_replace('{dest}', $dest['name'], $tpl['title']);
                 $slugBase = str_replace('{dest_slug}', $dest['slug'], $tpl['slug_prefix']);

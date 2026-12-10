@@ -12,13 +12,13 @@ $action = $_GET['action'] ?? $_POST['action'] ?? 'check';
 
 // 1. DAFTAR KEYWORD STRATEGIS UTAMA DROPOFF.ID
 $defaultKeywords = [
-    'sewa mobil drop off bandung jakarta',
+    'drop off jakarta',
     'drop off jakarta bandung',
-    'drop off bandara soetta bandung',
-    'sewa innova drop off jakarta',
-    'carter drop off bandung all in',
-    'travel drop off bandung jakarta privat',
-    'drop off surabaya malang',
+    'drop off bandung',
+    'drop off bandung jakarta',
+    'drop off bandara soetta',
+    'drop off bandara soekarno hatta',
+    'sewa mobil drop off bandung jakarta',
     'dropoff.id'
 ];
 

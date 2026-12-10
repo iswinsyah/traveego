@@ -92,7 +92,7 @@ $latestDateLabel = $totalArticles > 0 ? $articles[0]['date_label'] : date('d M Y
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Artikel &amp; Panduan Sewa Mobil Drop-Off Antar Kota | Dropoff.id</title>
-    <meta name="description" content="Kumpulan lengkap <?= $totalArticles ?> artikel panduan tarif tol, rute drop-off bandara Soekarno-Hatta, Halim, Bandung, Semarang, Surabaya, dan tips perjalanan hemat All-In tanpa DP di Dropoff.id.">
+    <meta name="description" content="Kumpulan lengkap <?= $totalArticles ?> artikel panduan tarif tol, rute drop-off Jakarta, Bandung, Bandara Soekarno-Hatta (Soetta), Halim, Puncak, dan Jabodetabek All-In tanpa DP di Dropoff.id.">
     <link rel="canonical" href="https://dropoff.id/blog">
     <meta property="og:title" content="Artikel &amp; Panduan Perjalanan Drop-Off Privat | Dropoff.id">
     <meta property="og:description" content="Jelajahi <?= $totalArticles ?> panduan rute, rincian tarif tol, dan tips sewa mobil drop-off antar kota All-In 0% DP.">
@@ -483,7 +483,7 @@ $latestDateLabel = $totalArticles > 0 ? $articles[0]['date_label'] : date('d M Y
 
         <div class="search-wrap">
             <span class="search-icon">🔍</span>
-            <input type="text" id="articleSearchInput" class="search-input" placeholder="Cari rute atau topik... (misal: Bandung, Soetta, Semarang, HiAce)" autocomplete="off">
+            <input type="text" id="articleSearchInput" class="search-input" placeholder="Cari rute atau topik... (misal: Jakarta, Bandung, Bandara Soetta, Puncak, Lembang)" autocomplete="off">
         </div>
     </div>
 </section>
@@ -526,7 +526,7 @@ $latestDateLabel = $totalArticles > 0 ? $articles[0]['date_label'] : date('d M Y
     <div class="empty-state" id="emptyState">
         <div style="font-size: 36px; margin-bottom: 10px;">🔎</div>
         <h3 style="color: #0F172A; margin-bottom: 6px;">Artikel tidak ditemukan</h3>
-        <p>Coba gunakan kata kunci rute lain seperti <strong>Bandung</strong>, <strong>Soetta</strong>, <strong>Semarang</strong>, atau <strong>Puncak</strong>.</p>
+        <p>Coba gunakan kata kunci rute lain seperti <strong>Jakarta</strong>, <strong>Bandung</strong>, <strong>Bandara Soetta</strong>, atau <strong>Puncak</strong>.</p>
     </div>
 </main>
 

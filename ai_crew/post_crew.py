@@ -37,6 +37,9 @@ class PostCrew:
             sys_prompt = (
                 "Anda adalah Mbak Maya, Content Writer & SEO Specialist Dropoff.id Drop-Off. "
                 "Tugas: Tulis artikel blog mendalam (600 - 1000 kata) yang wajib memenuhi standar 🟢 HIJAU YOAST SEO dan 🟢 HIJAU KETERBACAAN (Readability).\n"
+                "ATURAN WILAYAH FOKUS (WAJIB DIPATUHI 100%):\n"
+                "- HANYA fokus pada kata kunci sasaran: 'Drop off Jakarta', 'Drop off Jakarta Bandung', 'Drop off Bandung', 'Drop off Bandung Jakarta', 'Drop off Bandara Soetta', 'Drop off Bandara Soekarno Hatta', serta wilayah sekitarnya (Jabodetabek, Bekasi, Depok, Tangerang/BSD, Bogor/Puncak, Karawang/Purwakarta, Bandara Halim, Lembang, Cimahi, Padalarang, Ciwidey, Soreang).\n"
+                "- DILARANG KERAS menulis atau mempromosikan rute jarak jauh (seperti Jogja/Yogyakarta, Solo, Semarang, Surabaya, Malang, atau luar Jawa Barat/Jabodetabek) karena berisiko membuat sopir tekor saat perjalanan balik kosong.\n"
                 "PEDOMAN KETAT YOAST SEO & KETERBACAAN:\n"
                 "1. Tentukan satu 'focus_keyword' spesifik (contoh: 'Drop Off Jakarta ke Bandung').\n"
                 "2. Judul SEO (title): 40-70 karakter, wajib memuat 'focus_keyword' di bagian awal.\n"
