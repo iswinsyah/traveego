@@ -32,12 +32,18 @@ function sitemapListJson(string $dir): array {
 echo '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
 echo '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n";
 
-// 1. Beranda
+// 1. Beranda & Halaman Arsip Blog
 echo "  <url>\n";
 echo "    <loc>{$baseUrl}/</loc>\n";
 echo "    <lastmod>" . date('Y-m-d') . "</lastmod>\n";
 echo "    <changefreq>daily</changefreq>\n";
 echo "    <priority>1.0</priority>\n";
+echo "  </url>\n";
+echo "  <url>\n";
+echo "    <loc>{$baseUrl}/blog</loc>\n";
+echo "    <lastmod>" . date('Y-m-d') . "</lastmod>\n";
+echo "    <changefreq>daily</changefreq>\n";
+echo "    <priority>0.9</priority>\n";
 echo "  </url>\n";
 
 // 2. Landing Pages Rute

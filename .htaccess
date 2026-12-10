@@ -24,7 +24,8 @@ RewriteRule ^admin/?$ admin.php [L,QSA]
 # 3b. Rute Dashboard Crew AI: /crew-ai (Dilindungi Login: winsyah / Khilafet@1924)
 RewriteRule ^crew-ai/?$ crew-ai.php [L,QSA]
 
-# 3c. Rute Artikel Blog SEO: /blog/slug-artikel (Mbak Maya)
+# 3c. Rute Halaman Khusus Arsip Semua Artikel (/blog & /artikel) dan Detail Artikel SEO (/blog/slug)
+RewriteRule ^(blog|artikel)/?$ blog.php [L,QSA]
 RewriteRule ^blog/([A-Za-z0-9\-]+)/?$ post.php?slug=$1 [L,QSA]
 
 # 3c2. Dynamic XML Sitemap untuk Google Search Console
