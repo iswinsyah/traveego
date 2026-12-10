@@ -17,6 +17,22 @@ $pagesDir = $dataDir . '/generated_pages';
 $postsDir = $dataDir . '/generated_posts';
 $aiConfigFile = $dataDir . '/ai_server_config.json';
 
+function crewListJsonFiles(string $dir): array {
+    $realDir = realpath($dir) ?: $dir;
+    if (!is_dir($realDir)) return [];
+    $entries = @scandir($realDir);
+    if (!is_array($entries)) return [];
+    $result = [];
+    foreach ($entries as $entry) {
+        if ($entry === '.' || $entry === '..') continue;
+        if (strtolower(substr($entry, -5)) === '.json') {
+            $full = $realDir . DIRECTORY_SEPARATOR . $entry;
+            if (is_file($full)) $result[] = $full;
+        }
+    }
+    return $result;
+}
+
 // Helper: Cek jam operasional server 06:00 - 23:00 WIB
 function getWorkingHoursStatus() {
     // Timezone Asia/Jakarta (WIB)
@@ -163,8 +179,8 @@ switch ($action) {
         $wh = getWorkingHoursStatus();
         $ollama = checkOllamaPort($aiConfigFile);
 
-        $pageCount = is_dir($pagesDir) ? count(glob($pagesDir . '/*.json')) : 0;
-        $postCount = is_dir($postsDir) ? count(glob($postsDir . '/*.json')) : 0;
+        $pageCount = count(crewListJsonFiles($pagesDir));
+        $postCount = count(crewListJsonFiles($postsDir));
 
         $matrix = file_exists($matrixFile) ? json_decode(file_get_contents($matrixFile), true) : null;
         $routeCount = $matrix && isset($matrix['routes']) ? count($matrix['routes']) : 0;
@@ -457,7 +473,7 @@ switch ($action) {
         $now = date('Y-m-d H:i:s');
 
         if (is_dir($pagesDir)) {
-            $files = glob($pagesDir . '/*.json');
+            $files = crewListJsonFiles($pagesDir);
             foreach ($files as $f) {
                 $content = json_decode(file_get_contents($f), true);
                 if ($content) {
@@ -499,7 +515,7 @@ switch ($action) {
         $now = date('Y-m-d H:i:s');
 
         if (is_dir($postsDir)) {
-            $files = glob($postsDir . '/*.json');
+            $files = crewListJsonFiles($postsDir);
             foreach ($files as $f) {
                 $content = json_decode(file_get_contents($f), true);
                 if ($content) {
@@ -521,6 +537,9 @@ switch ($action) {
                 }
             }
         }
+        usort($posts, function($a, $b) {
+            return strtotime($b['data']['publish_at'] ?? '2000-01-01') - strtotime($a['data']['publish_at'] ?? '2000-01-01');
+        });
         sendJson(['success' => true, 'posts' => $posts]);
         break;
 
@@ -654,7 +673,7 @@ switch ($action) {
         $logLines[] = "--- [2/3] Bung Kevin (Page Crew Copywriter) ---";
         $pageSyncCount = 0;
         if (is_dir($pagesDir)) {
-            $pageFiles = glob($pagesDir . '/*.json');
+            $pageFiles = crewListJsonFiles($pagesDir);
             foreach ($pageFiles as $pf) {
                 $pData = json_decode(file_get_contents($pf), true);
                 if ($pData) {
@@ -672,7 +691,7 @@ switch ($action) {
         $logLines[] = "--- [3/3] Mbak Maya (Post Crew SEO Content Specialist) ---";
         $postSyncCount = 0;
         if (is_dir($postsDir)) {
-            $postFiles = glob($postsDir . '/*.json');
+            $postFiles = crewListJsonFiles($postsDir);
             foreach ($postFiles as $pf) {
                 $postData = json_decode(file_get_contents($pf), true);
                 if ($postData) {

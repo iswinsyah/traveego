@@ -27,6 +27,9 @@ RewriteRule ^crew-ai/?$ crew-ai.php [L,QSA]
 # 3c. Rute Artikel Blog SEO: /blog/slug-artikel (Mbak Maya)
 RewriteRule ^blog/([A-Za-z0-9\-]+)/?$ post.php?slug=$1 [L,QSA]
 
+# 3c2. Dynamic XML Sitemap untuk Google Search Console
+RewriteRule ^sitemap\.xml$ sitemap.php [L]
+
 # 3d. Rute Landing Page Rute Drop Off (Bung Kevin)
 RewriteCond %{DOCUMENT_ROOT}/data/generated_pages/$1.json -f [OR]
 RewriteCond %{DOCUMENT_ROOT}/../data/generated_pages/$1.json -f

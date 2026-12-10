@@ -1,6 +1,6 @@
 {
-  "updated_at": "2026-11-15 16:30:00",
-  "active_week": "Pekan Berjalan & Rotasi Otomatis (2x Sehari • 14 Konten/Minggu)",
+  "updated_at": "2026-12-10 21:35:00",
+  "active_week": "Desember 2026 (Auto-Rolling 2x Sehari Tanpa Jeda)",
   "calendar_mode": "perpetual_daily_2x",
   "schedule": [
     {
@@ -361,7 +361,7 @@
       "seed_keyword": "perjalanan dinas luar kota sewa drop off",
       "intent": "Commercial & Informational",
       "target_url": "/blog/tips-efisiensi-perjalanan-dinas-luar-kota-dengan-drop-off",
-      "status": "scheduled"
+      "status": "published"
     },
     {
       "day": "2026-11-16 (Sore)",
@@ -373,7 +373,7 @@
       "seed_keyword": "drop off bandara kertajati tol cisumdawu",
       "intent": "Commercial & Informational",
       "target_url": "/blog/panduan-drop-off-bandara-kertajati-majalengka-all-in",
-      "status": "scheduled"
+      "status": "published"
     },
     {
       "day": "2026-11-17 (Pagi)",
@@ -385,7 +385,7 @@
       "seed_keyword": "drop off jakarta pekalongan batang tol",
       "intent": "Commercial & Informational",
       "target_url": "/blog/sewa-drop-off-jakarta-ke-pekalongan-batang-via-tol",
-      "status": "scheduled"
+      "status": "published"
     },
     {
       "day": "2026-11-17 (Sore)",
@@ -397,7 +397,7 @@
       "seed_keyword": "perbedaan travel gelap vs drop off resmi",
       "intent": "Commercial & Informational",
       "target_url": "/blog/perbedaan-travel-gelap-vs-sewa-drop-off-resmi-bergaransi",
-      "status": "scheduled"
+      "status": "published"
     },
     {
       "day": "2026-11-18 (Pagi)",
@@ -409,7 +409,7 @@
       "seed_keyword": "drop off bekasi bandara soetta subuh",
       "intent": "Commercial & Informational",
       "target_url": "/blog/panduan-carter-drop-off-bekasi-ke-bandara-soekarno-hatta",
-      "status": "scheduled"
+      "status": "published"
     },
     {
       "day": "2026-11-18 (Sore)",
@@ -421,7 +421,7 @@
       "seed_keyword": "toyota hiace premio drop off antar kota",
       "intent": "Commercial & Informational",
       "target_url": "/blog/fasilitas-kenyamanan-toyota-hiace-premio-drop-off-antar-kota",
-      "status": "scheduled"
+      "status": "published"
     },
     {
       "day": "2026-11-19 (Pagi)",
@@ -433,7 +433,7 @@
       "seed_keyword": "barang bawaan banyak sewa drop off",
       "intent": "Commercial & Informational",
       "target_url": "/blog/tips-membawa-barang-bawaan-banyak-saat-sewa-drop-off",
-      "status": "scheduled"
+      "status": "published"
     },
     {
       "day": "2026-11-19 (Sore)",
@@ -445,7 +445,7 @@
       "seed_keyword": "drop off depok bogor bandara halim",
       "intent": "Commercial & Informational",
       "target_url": "/blog/panduan-drop-off-depok-bogor-ke-bandara-halim-perdanakusuma",
-      "status": "scheduled"
+      "status": "published"
     },
     {
       "day": "2026-11-20 (Pagi)",
@@ -457,7 +457,7 @@
       "seed_keyword": "drop off jakarta sukabumi tol bocimi",
       "intent": "Commercial & Informational",
       "target_url": "/blog/rute-drop-off-jakarta-ke-sukabumi-via-tol-bocimi-terbaru",
-      "status": "scheduled"
+      "status": "published"
     },
     {
       "day": "2026-11-20 (Sore)",
@@ -469,7 +469,7 @@
       "seed_keyword": "drop off ganjil genap jakarta",
       "intent": "Commercial & Informational",
       "target_url": "/blog/tips-memilih-waktu-keberangkatan-drop-off-hindari-ganjil-genap",
-      "status": "scheduled"
+      "status": "published"
     },
     {
       "day": "2026-11-21 (Pagi)",
@@ -481,7 +481,7 @@
       "seed_keyword": "drop off liburan ciwidey kawah putih",
       "intent": "Commercial & Informational",
       "target_url": "/blog/panduan-sewa-drop-off-keluarga-liburan-ke-ciwidey-kawah-putih",
-      "status": "scheduled"
+      "status": "published"
     },
     {
       "day": "2026-11-21 (Sore)",
@@ -493,7 +493,7 @@
       "seed_keyword": "sopir berpengalaman drop off antar kota",
       "intent": "Commercial & Informational",
       "target_url": "/blog/keuntungan-layanan-drop-off-antar-kota-dengan-sopir-berpengalaman",
-      "status": "scheduled"
+      "status": "published"
     },
     {
       "day": "2026-11-22 (Pagi)",
@@ -505,7 +505,7 @@
       "seed_keyword": "drop off jakarta purwokerto banyumas",
       "intent": "Commercial & Informational",
       "target_url": "/blog/sewa-drop-off-jakarta-ke-purwokerto-banyumas-via-tol-pejagan",
-      "status": "scheduled"
+      "status": "published"
     },
     {
       "day": "2026-11-22 (Sore)",
@@ -517,7 +517,267 @@
       "seed_keyword": "pesan sewa mobil drop off tanpa ribet",
       "intent": "Commercial & Informational",
       "target_url": "/blog/panduan-lengkap-sewa-mobil-drop-off-tanpa-ribet-di-dropoff-id",
-      "status": "scheduled"
+      "status": "published"
+    },
+    {
+      "day": "2026-12-01 (Pagi)",
+      "publish_at": "2026-12-01 08:00:00",
+      "type": "post",
+      "executor": "Mbak Maya",
+      "title": "Persiapan Sewa Mobil Drop Off Liburan Natal & Tahun Baru 2026 Tanpa DP",
+      "slug": "persiapan-sewa-drop-off-liburan-nataru-2026",
+      "seed_keyword": "sewa drop off liburan nataru 2026",
+      "category": "Wisata & Rekreasi",
+      "intent": "Commercial & Informational",
+      "target_url": "/blog/persiapan-sewa-drop-off-liburan-nataru-2026",
+      "status": "published"
+    },
+    {
+      "day": "2026-12-01 (Sore)",
+      "publish_at": "2026-12-01 17:00:00",
+      "type": "post",
+      "executor": "Mbak Maya",
+      "title": "Tarif Drop Off Jakarta ke Bandung Desember 2026 All-In Tol MBZ & BBM",
+      "slug": "tarif-drop-off-jakarta-bandung-desember-2026",
+      "seed_keyword": "tarif drop off jakarta bandung desember",
+      "category": "Info Tarif & Rute",
+      "intent": "Commercial & Informational",
+      "target_url": "/blog/tarif-drop-off-jakarta-bandung-desember-2026",
+      "status": "published"
+    },
+    {
+      "day": "2026-12-02 (Pagi)",
+      "publish_at": "2026-12-02 08:00:00",
+      "type": "post",
+      "executor": "Mbak Maya",
+      "title": "Antar Jemput Drop Off Bandara Soekarno-Hatta Musim Liburan Anti Telat",
+      "slug": "antar-jemput-drop-off-bandara-soetta-musim-liburan",
+      "seed_keyword": "antar jemput bandara soetta musim liburan",
+      "category": "Layanan Bandara",
+      "intent": "Commercial & Informational",
+      "target_url": "/blog/antar-jemput-drop-off-bandara-soetta-musim-liburan",
+      "status": "published"
+    },
+    {
+      "day": "2026-12-02 (Sore)",
+      "publish_at": "2026-12-02 17:00:00",
+      "type": "post",
+      "executor": "Mbak Maya",
+      "title": "Sewa Drop Off Jakarta ke Semarang All-In via Tol Trans Jawa Akhir Tahun",
+      "slug": "sewa-drop-off-jakarta-semarang-akhir-tahun-2026",
+      "seed_keyword": "drop off jakarta semarang akhir tahun",
+      "category": "Info Tarif & Rute",
+      "intent": "Commercial & Informational",
+      "target_url": "/blog/sewa-drop-off-jakarta-semarang-akhir-tahun-2026",
+      "status": "published"
+    },
+    {
+      "day": "2026-12-03 (Pagi)",
+      "publish_at": "2026-12-03 08:00:00",
+      "type": "post",
+      "executor": "Mbak Maya",
+      "title": "Panduan Carter Drop Off Keluarga ke Puncak & Cianjur Bebas Ganjil Genap",
+      "slug": "panduan-carter-drop-off-puncak-cianjur-desember",
+      "seed_keyword": "carter drop off puncak cianjur",
+      "category": "Wisata & Rekreasi",
+      "intent": "Commercial & Informational",
+      "target_url": "/blog/panduan-carter-drop-off-puncak-cianjur-desember",
+      "status": "published"
+    },
+    {
+      "day": "2026-12-03 (Sore)",
+      "publish_at": "2026-12-03 17:00:00",
+      "type": "post",
+      "executor": "Mbak Maya",
+      "title": "Layanan Drop Off Jakarta ke Garut & Tasikmalaya Door to Door Nyaman",
+      "slug": "layanan-drop-off-jakarta-garut-tasikmalaya",
+      "seed_keyword": "drop off jakarta garut tasikmalaya",
+      "category": "Info Tarif & Rute",
+      "intent": "Commercial & Informational",
+      "target_url": "/blog/layanan-drop-off-jakarta-garut-tasikmalaya",
+      "status": "published"
+    },
+    {
+      "day": "2026-12-04 (Pagi)",
+      "publish_at": "2026-12-04 08:00:00",
+      "type": "post",
+      "executor": "Mbak Maya",
+      "title": "Kenapa Sewa Innova Reborn Drop Off Lebih Hemat untuk Rombongan Keluarga",
+      "slug": "sewa-innova-reborn-drop-off-hemat-keluarga",
+      "seed_keyword": "sewa innova reborn drop off keluarga",
+      "category": "Panduan Armada",
+      "intent": "Commercial & Informational",
+      "target_url": "/blog/sewa-innova-reborn-drop-off-hemat-keluarga",
+      "status": "published"
+    },
+    {
+      "day": "2026-12-04 (Sore)",
+      "publish_at": "2026-12-04 17:00:00",
+      "type": "post",
+      "executor": "Mbak Maya",
+      "title": "Drop Off Bandara Halim ke Bandung & Cikarang Cepat Tanpa Transit",
+      "slug": "drop-off-bandara-halim-bandung-cikarang",
+      "seed_keyword": "drop off bandara halim bandung cikarang",
+      "category": "Layanan Bandara",
+      "intent": "Commercial & Informational",
+      "target_url": "/blog/drop-off-bandara-halim-bandung-cikarang",
+      "status": "published"
+    },
+    {
+      "day": "2026-12-05 (Pagi)",
+      "publish_at": "2026-12-05 08:00:00",
+      "type": "post",
+      "executor": "Mbak Maya",
+      "title": "Rincian Biaya Drop Off Jakarta ke Yogyakarta & Solo Libur Akhir Tahun",
+      "slug": "rincian-biaya-drop-off-jakarta-jogja-solo-nataru",
+      "seed_keyword": "biaya drop off jakarta jogja solo",
+      "category": "Info Tarif & Rute",
+      "intent": "Commercial & Informational",
+      "target_url": "/blog/rincian-biaya-drop-off-jakarta-jogja-solo-nataru",
+      "status": "published"
+    },
+    {
+      "day": "2026-12-05 (Sore)",
+      "publish_at": "2026-12-05 17:00:00",
+      "type": "post",
+      "executor": "Mbak Maya",
+      "title": "Tips Aman Perjalanan Hujan di Tol Cipularang Bersama Sopir Profesional",
+      "slug": "tips-aman-perjalanan-hujan-tol-cipularang",
+      "seed_keyword": "perjalanan tol cipularang musim hujan",
+      "category": "Kenyamanan Sopir",
+      "intent": "Commercial & Informational",
+      "target_url": "/blog/tips-aman-perjalanan-hujan-tol-cipularang",
+      "status": "published"
+    },
+    {
+      "day": "2026-12-06 (Pagi)",
+      "publish_at": "2026-12-06 08:00:00",
+      "type": "post",
+      "executor": "Mbak Maya",
+      "title": "Carter Drop Off Jakarta ke Cirebon & Kuningan All-In Bebas Biaya Tambahan",
+      "slug": "carter-drop-off-jakarta-cirebon-kuningan-all-in",
+      "seed_keyword": "drop off jakarta cirebon kuningan",
+      "category": "Info Tarif & Rute",
+      "intent": "Commercial & Informational",
+      "target_url": "/blog/carter-drop-off-jakarta-cirebon-kuningan-all-in",
+      "status": "published"
+    },
+    {
+      "day": "2026-12-06 (Sore)",
+      "publish_at": "2026-12-06 17:00:00",
+      "type": "post",
+      "executor": "Mbak Maya",
+      "title": "Sewa HiAce Premio Drop Off untuk Rombongan Liburan Kantor & Keluarga Besar",
+      "slug": "sewa-hiace-premio-drop-off-rombongan-liburan",
+      "seed_keyword": "sewa hiace premio drop off rombongan",
+      "category": "Panduan Armada",
+      "intent": "Commercial & Informational",
+      "target_url": "/blog/sewa-hiace-premio-drop-off-rombongan-liburan",
+      "status": "published"
+    },
+    {
+      "day": "2026-12-07 (Pagi)",
+      "publish_at": "2026-12-07 08:00:00",
+      "type": "post",
+      "executor": "Mbak Maya",
+      "title": "Panduan Drop Off Jakarta ke Surabaya & Malang Sekali Jalan via Trans Jawa",
+      "slug": "panduan-drop-off-jakarta-surabaya-malang-trans-jawa",
+      "seed_keyword": "drop off jakarta surabaya malang",
+      "category": "Info Tarif & Rute",
+      "intent": "Commercial & Informational",
+      "target_url": "/blog/panduan-drop-off-jakarta-surabaya-malang-trans-jawa",
+      "status": "published"
+    },
+    {
+      "day": "2026-12-07 (Sore)",
+      "publish_at": "2026-12-07 17:00:00",
+      "type": "post",
+      "executor": "Mbak Maya",
+      "title": "Cara Memesan Drop Off Bandara Soetta Subuh dengan Garansi Tepat Waktu",
+      "slug": "cara-pesan-drop-off-bandara-soetta-subuh-tepat-waktu",
+      "seed_keyword": "pesan drop off bandara soetta subuh",
+      "category": "Layanan Bandara",
+      "intent": "Commercial & Informational",
+      "target_url": "/blog/cara-pesan-drop-off-bandara-soetta-subuh-tepat-waktu",
+      "status": "published"
+    },
+    {
+      "day": "2026-12-08 (Pagi)",
+      "publish_at": "2026-12-08 08:00:00",
+      "type": "post",
+      "executor": "Mbak Maya",
+      "title": "Layanan Drop Off Bekasi, Depok, & Tangerang ke Lembang Bandung All-In",
+      "slug": "drop-off-bekasi-depok-tangerang-ke-lembang-bandung",
+      "seed_keyword": "drop off jabodetabek ke lembang bandung",
+      "category": "Wisata & Rekreasi",
+      "intent": "Commercial & Informational",
+      "target_url": "/blog/drop-off-bekasi-depok-tangerang-ke-lembang-bandung",
+      "status": "published"
+    },
+    {
+      "day": "2026-12-08 (Sore)",
+      "publish_at": "2026-12-08 17:00:00",
+      "type": "post",
+      "executor": "Mbak Maya",
+      "title": "Keuntungan Sistem Bayar di Tujuan (0% DP) Saat Musim Ramai Nataru",
+      "slug": "keuntungan-drop-off-tanpa-dp-musim-nataru",
+      "seed_keyword": "sewa mobil drop off tanpa dp nataru",
+      "category": "Tips Perjalanan",
+      "intent": "Commercial & Informational",
+      "target_url": "/blog/keuntungan-drop-off-tanpa-dp-musim-nataru",
+      "status": "published"
+    },
+    {
+      "day": "2026-12-09 (Pagi)",
+      "publish_at": "2026-12-09 08:00:00",
+      "type": "post",
+      "executor": "Mbak Maya",
+      "title": "Sewa Drop Off Jakarta ke Lampung & Pelabuhan Merak Cepat 24 Jam",
+      "slug": "sewa-drop-off-jakarta-lampung-pelabuhan-merak",
+      "seed_keyword": "drop off jakarta merak lampung",
+      "category": "Info Tarif & Rute",
+      "intent": "Commercial & Informational",
+      "target_url": "/blog/sewa-drop-off-jakarta-lampung-pelabuhan-merak",
+      "status": "published"
+    },
+    {
+      "day": "2026-12-09 (Sore)",
+      "publish_at": "2026-12-09 17:00:00",
+      "type": "post",
+      "executor": "Mbak Maya",
+      "title": "Perbandingan Drop Off Privat vs Kereta Api untuk Mudik Akhir Tahun",
+      "slug": "perbandingan-drop-off-privat-vs-kereta-api-akhir-tahun",
+      "seed_keyword": "drop off privat vs kereta api",
+      "category": "Tips Perjalanan",
+      "intent": "Commercial & Informational",
+      "target_url": "/blog/perbandingan-drop-off-privat-vs-kereta-api-akhir-tahun",
+      "status": "published"
+    },
+    {
+      "day": "2026-12-10 (Pagi)",
+      "publish_at": "2026-12-10 08:00:00",
+      "type": "post",
+      "executor": "Mbak Maya",
+      "title": "Update Tarif Drop Off Jakarta ke Bandung & Puncak Minggu Kedua Desember 2026",
+      "slug": "update-tarif-drop-off-jakarta-bandung-puncak-desember-2026",
+      "seed_keyword": "tarif drop off jakarta bandung puncak",
+      "category": "Info Tarif & Rute",
+      "intent": "Commercial & Informational",
+      "target_url": "/blog/update-tarif-drop-off-jakarta-bandung-puncak-desember-2026",
+      "status": "published"
+    },
+    {
+      "day": "2026-12-10 (Sore)",
+      "publish_at": "2026-12-10 17:00:00",
+      "type": "post",
+      "executor": "Mbak Maya",
+      "title": "Panduan Drop Off Bandara Kertajati ke Bandung & Cirebon All-In Tanpa DP",
+      "slug": "panduan-drop-off-bandara-kertajati-bandung-cirebon",
+      "seed_keyword": "drop off bandara kertajati bandung cirebon",
+      "category": "Layanan Bandara",
+      "intent": "Commercial & Informational",
+      "target_url": "/blog/panduan-drop-off-bandara-kertajati-bandung-cirebon",
+      "status": "published"
     }
   ]
 }

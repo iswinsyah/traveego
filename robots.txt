@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /admin.php
+Disallow: /crew-ai
+Disallow: /crew-ai.php
+Disallow: /data/
+
+Sitemap: https://dropoff.id/sitemap.xml

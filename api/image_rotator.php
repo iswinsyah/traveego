@@ -124,8 +124,18 @@ class ImageRotator {
         $poolData = self::loadPoolData();
         $images = &$poolData['images'];
 
-        if (!is_dir(self::$postsDir)) return;
-        $files = glob(self::$postsDir . '/*.json');
+        $realDir = realpath(self::$postsDir) ?: self::$postsDir;
+        if (!is_dir($realDir)) return;
+        $entries = @scandir($realDir);
+        if (!is_array($entries)) return;
+        $files = [];
+        foreach ($entries as $entry) {
+            if ($entry === '.' || $entry === '..') continue;
+            if (strtolower(substr($entry, -5)) === '.json') {
+                $full = $realDir . DIRECTORY_SEPARATOR . $entry;
+                if (is_file($full)) $files[] = $full;
+            }
+        }
 
         $activeUrls = [];
         foreach ($files as $f) {

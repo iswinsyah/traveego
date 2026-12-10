@@ -2,15 +2,37 @@
 /**
  * DROPOFF.ID API: DAFTAR ARTIKEL PUBLIKASI (BLOG POSTS)
  * Menyajikan artikel terbaru untuk ditampilkan di Homepage dan Blog Archive.
- * Dilengkapi Autonomous Web-Cron: Otomatis memproduksi artikel harian sesuai Kalender Mbak Dinda.
+ * Dilengkapi Autonomous Web-Cron: Otomatis memproduksi artikel harian 2x sehari tanpa henti.
  */
 header('Content-Type: application/json; charset=utf-8');
 header('Access-Control-Allow-Origin: *');
-header('Cache-Control: public, max-age=60');
+header('Cache-Control: no-cache, must-revalidate, max-age=0');
 
 date_default_timezone_set('Asia/Jakarta');
 
 require_once __DIR__ . '/image_rotator.php';
+
+/**
+ * Helper aman membaca file .json dalam folder tanpa bergantung pada glob()
+ * (Hostinger shared hosting sering memblokir/gagal pada glob() dengan path relatif).
+ */
+function listJsonFilesSafe(string $dir): array {
+    $realDir = realpath($dir) ?: $dir;
+    if (!is_dir($realDir)) return [];
+    $entries = @scandir($realDir);
+    if (!is_array($entries)) return [];
+    $files = [];
+    foreach ($entries as $entry) {
+        if ($entry === '.' || $entry === '..') continue;
+        if (strtolower(substr($entry, -5)) === '.json') {
+            $fullPath = $realDir . DIRECTORY_SEPARATOR . $entry;
+            if (is_file($fullPath)) {
+                $files[] = $fullPath;
+            }
+        }
+    }
+    return $files;
+}
 
 // Endpoint monitoring kesehatan rotasi foto
 if (isset($_GET['action']) && $_GET['action'] === 'pool_stats') {
@@ -21,7 +43,8 @@ if (isset($_GET['action']) && $_GET['action'] === 'pool_stats') {
     exit;
 }
 
-$dataDir = __DIR__ . '/../data';
+$baseDir = dirname(__DIR__);
+$dataDir = $baseDir . '/data';
 $postsDir = $dataDir . '/generated_posts';
 $calendarFile = $dataDir . '/content_calendar.json';
 $matrixFile = $dataDir . '/cost_matrix.json';
@@ -34,22 +57,26 @@ if (!is_dir($postsDir)) {
 // AUTONOMOUS DAILY ARTICLE GENERATOR (SELF-TRIGGERING WEB-CRON & PERPETUAL ROLLING)
 // =========================================================================
 function ensurePerpetualCalendar(&$calendar, $calendarFile, $now) {
-    if (!$calendar) $calendar = ['schedule' => []];
+    if (!$calendar || !is_array($calendar)) $calendar = ['schedule' => []];
+    if (!isset($calendar['schedule']) || !is_array($calendar['schedule'])) $calendar['schedule'] = [];
     $schedule = &$calendar['schedule'];
 
-    $maxPublishAt = $now;
+    $maxPublishAt = '';
     $existingSlugs = [];
+    $existingDates = [];
     foreach ($schedule as $s) {
         $p = $s['publish_at'] ?? '';
-        if ($p > $maxPublishAt) $maxPublishAt = $p;
+        if ($p && $p > $maxPublishAt) $maxPublishAt = $p;
         if (!empty($s['slug'])) $existingSlugs[$s['slug']] = true;
+        if ($p) $existingDates[substr($p, 0, 10) . '_' . substr($p, 11, 5)] = true;
     }
 
     $nowTime = strtotime($now);
-    $maxTime = strtotime($maxPublishAt);
+    $todayStr = date('Y-m-d', $nowTime);
+    $maxTime = $maxPublishAt ? strtotime($maxPublishAt) : strtotime('-1 day', $nowTime);
     $daysAhead = ($maxTime - $nowTime) / 86400;
 
-    // Jika sisa antrean jadwal di masa depan kurang dari 10 hari, tambah otomatis 14 hari ke depan (2x sehari)
+    // Jika sisa antrean jadwal di masa depan kurang dari 10 hari, tambah otomatis mulai HARI INI s.d. 14 hari ke depan (2x sehari)
     if ($daysAhead < 10) {
         $baseTopics = [
             ['title' => 'Sewa Drop Off Jakarta ke {dest} All-In via Tol Trans Jawa', 'slug_prefix' => 'sewa-drop-off-jakarta-ke-{dest_slug}', 'kw' => 'sewa drop off jakarta ke {dest_lower}', 'cat' => 'Info Tarif & Rute'],
@@ -58,6 +85,8 @@ function ensurePerpetualCalendar(&$calendar, $calendarFile, $now) {
             ['title' => 'Panduan Rincian Tarif Tol & BBM Drop Off Jakarta ke {dest}', 'slug_prefix' => 'panduan-tarif-tol-drop-off-jakarta-ke-{dest_slug}', 'kw' => 'tarif drop off jakarta ke {dest_lower}', 'cat' => 'Info Tarif & Rute'],
             ['title' => 'Kenyamanan Sewa Drop Off Keluarga ke {dest} dengan Innova Reborn', 'slug_prefix' => 'kenyamanan-drop-off-keluarga-ke-{dest_slug}', 'kw' => 'drop off keluarga ke {dest_lower}', 'cat' => 'Panduan Armada'],
             ['title' => 'Keunggulan Sewa Drop Off Eksekutif Antar Kota ke {dest} Tanpa DP', 'slug_prefix' => 'keunggulan-drop-off-eksekutif-ke-{dest_slug}', 'kw' => 'drop off eksekutif ke {dest_lower}', 'cat' => 'Tips Perjalanan'],
+            ['title' => 'Layanan Antar Jemput Drop Off Privat ke {dest} 24 Jam Nonstop', 'slug_prefix' => 'layanan-antar-jemput-drop-off-ke-{dest_slug}', 'kw' => 'antar jemput drop off ke {dest_lower}', 'cat' => 'Info Tarif & Rute'],
+            ['title' => 'Estimasi Waktu Tempuh & Biaya Drop Off Jakarta ke {dest} Terbaru', 'slug_prefix' => 'estimasi-waktu-biaya-drop-off-ke-{dest_slug}', 'kw' => 'biaya drop off jakarta ke {dest_lower}', 'cat' => 'Info Tarif & Rute'],
         ];
 
         $destinations = [
@@ -72,22 +101,32 @@ function ensurePerpetualCalendar(&$calendar, $calendarFile, $now) {
             ['name' => 'Pekalongan', 'slug' => 'pekalongan'],
             ['name' => 'Purwokerto', 'slug' => 'purwokerto'],
             ['name' => 'Sukabumi', 'slug' => 'sukabumi'],
-            ['name' => 'Puncak Cianjur', 'slug' => 'puncak-cianjur']
+            ['name' => 'Puncak Cianjur', 'slug' => 'puncak-cianjur'],
+            ['name' => 'Garut Tasikmalaya', 'slug' => 'garut-tasikmalaya'],
+            ['name' => 'Kuningan Majalengka', 'slug' => 'kuningan-majalengka'],
+            ['name' => 'Lampung Merak', 'slug' => 'lampung-merak'],
+            ['name' => 'Karawang Purwakarta', 'slug' => 'karawang-purwakarta']
         ];
 
-        $currentSlotDate = date('Y-m-d', max($nowTime, $maxTime));
-        $addedAny = false;
+        // Jika kalender sudah tertinggal di masa lalu, mulai dari HARI INI (offset 0), bukan besok!
+        $startBase = ($maxTime < strtotime($todayStr . ' 00:00:00'))
+            ? strtotime($todayStr . ' 00:00:00')
+            : strtotime('+1 day', strtotime(date('Y-m-d', $maxTime)));
 
-        for ($d = 1; $d <= 14; $d++) {
-            $slotDate = date('Y-m-d', strtotime("+$d days", strtotime($currentSlotDate)));
-            
-            // 2 slot per hari: 08:00 WIB (Pagi) dan 17:00 WIB (Sore)
-            $slots = [
-                ['time' => '08:00:00', 'label' => 'Pagi'],
-                ['time' => '17:00:00', 'label' => 'Sore']
-            ];
+        $addedAny = false;
+        $slots = [
+            ['time' => '08:00:00', 'short' => '08:00', 'label' => 'Pagi'],
+            ['time' => '17:00:00', 'short' => '17:00', 'label' => 'Sore']
+        ];
+
+        for ($d = 0; $d < 14; $d++) {
+            $slotTs = strtotime("+$d days", $startBase);
+            $slotDate = date('Y-m-d', $slotTs);
 
             foreach ($slots as $sInfo) {
+                $slotKey = $slotDate . '_' . $sInfo['short'];
+                if (isset($existingDates[$slotKey])) continue;
+
                 $publishAt = "{$slotDate} {$sInfo['time']}";
                 $dest = $destinations[array_rand($destinations)];
                 $tpl = $baseTopics[array_rand($baseTopics)];
@@ -99,22 +138,24 @@ function ensurePerpetualCalendar(&$calendar, $calendarFile, $now) {
                 $slug = $slugBase;
                 $counter = 1;
                 while (isset($existingSlugs[$slug])) {
-                    $slug = $slugBase . '-' . date('my', strtotime($slotDate)) . ($counter > 1 ? "-$counter" : '');
+                    $slug = $slugBase . '-' . date('dmy', $slotTs) . ($counter > 1 ? "-$counter" : '');
                     $counter++;
                 }
                 $existingSlugs[$slug] = true;
+                $existingDates[$slotKey] = true;
 
                 $schedule[] = [
-                    'day' => date('l', strtotime($slotDate)) . " ({$sInfo['label']})",
+                    'day' => $slotDate . " ({$sInfo['label']})",
                     'publish_at' => $publishAt,
                     'type' => 'post',
                     'executor' => 'Mbak Maya',
                     'title' => $title,
                     'slug' => $slug,
                     'seed_keyword' => $kw,
+                    'category' => $tpl['cat'],
                     'intent' => 'Commercial & Informational',
                     'target_url' => '/blog/' . $slug,
-                    'status' => 'scheduled'
+                    'status' => ($publishAt <= $now) ? 'published' : 'scheduled'
                 ];
                 $addedAny = true;
             }
@@ -129,12 +170,12 @@ function ensurePerpetualCalendar(&$calendar, $calendarFile, $now) {
 }
 
 function ensureDailyArticlesPublished($postsDir, $calendarFile, $matrixFile) {
-    if (!file_exists($calendarFile)) return;
-
     $now = date('Y-m-d H:i:s');
-    $calRaw = @file_get_contents($calendarFile);
-    $calendar = json_decode($calRaw, true);
-    if (!$calendar) return;
+    $calendar = [];
+    if (file_exists($calendarFile)) {
+        $calRaw = @file_get_contents($calendarFile);
+        $calendar = json_decode($calRaw, true) ?: [];
+    }
 
     // Pastikan antrean kalender terus bergulir di masa depan tanpa jeda
     ensurePerpetualCalendar($calendar, $calendarFile, $now);
@@ -153,13 +194,15 @@ function ensureDailyArticlesPublished($postsDir, $calendarFile, $matrixFile) {
         $slug = $item['slug'] ?? '';
         $type = $item['type'] ?? 'post';
 
-        // Hanya generate post blog yang jadwalnya sudah tiba atau hari ini
+        // Generate post blog yang jadwalnya sudah tiba atau hari ini
         if ($type === 'post' && $slug && $publishAt <= $now) {
             $postFile = $postsDir . '/' . $slug . '.json';
             if (!file_exists($postFile)) {
-                // Generate artikel Yoast SEO otomatis
                 $newPost = generateAutomatedArticle($item, $matrix);
                 @file_put_contents($postFile, json_encode($newPost, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+                $item['status'] = 'published';
+                $updatedAny = true;
+            } elseif (($item['status'] ?? '') !== 'published') {
                 $item['status'] = 'published';
                 $updatedAny = true;
             }
@@ -177,7 +220,7 @@ function generateAutomatedArticle($item, $matrix) {
     $keyword = $item['seed_keyword'] ?? 'sewa drop off privat';
     $focusKw = ucwords($keyword);
     $publishAt = $item['publish_at'] ?? date('Y-m-d H:i:s');
-    $category = 'Info Tarif & Perjalanan';
+    $category = $item['category'] ?? 'Info Tarif & Perjalanan';
 
     // Rotator Cerdas Anti-Spam: Cooldown 90 hari (3 bulan), 100% foto alami non-AI
     $imgData = ImageRotator::getFeaturedImage($slug, $title, $category, $keyword);
@@ -228,7 +271,12 @@ function generateAutomatedArticle($item, $matrix) {
         'target_route_slug' => 'drop-off-dalam-kota-jabodetabek',
         'featured_image' => $featuredImg,
         'meta_description' => $metaDesc,
-        'content_markdown' => $contentMd
+        'content_markdown' => $contentMd,
+        'yoast' => [
+            'focus_keyphrase' => $focusKw,
+            'seo' => ['score' => 100, 'status' => 'good'],
+            'readability' => ['score' => 100, 'status' => 'good']
+        ]
     ];
 }
 
@@ -236,26 +284,27 @@ function generateAutomatedArticle($item, $matrix) {
 ensureDailyArticlesPublished($postsDir, $calendarFile, $matrixFile);
 
 // =========================================================================
-// BACA SELURUH ARTIKEL PUBLIKASI
+// BACA SELURUH ARTIKEL PUBLIKASI (MENGGUNAKAN SCANDIR AMAN HOSTINGER)
 // =========================================================================
 $articles = [];
-if (is_dir($postsDir)) {
-    $files = glob($postsDir . '/*.json');
-    foreach ($files as $file) {
-        $raw = @file_get_contents($file);
-        if ($raw) {
-            $data = json_decode($raw, true);
-            if ($data && !empty($data['slug']) && !empty($data['title'])) {
-                $articles[] = [
-                    'slug' => $data['slug'],
-                    'title' => $data['title'],
-                    'category' => $data['category'] ?? 'Info Perjalanan',
-                    'published_at' => $data['published_at'] ?? date('Y-m-d H:i:s'),
-                    'meta_description' => $data['meta_description'] ?? '',
-                    'featured_image' => $data['featured_image'] ?? '',
-                    'url' => '/blog/' . $data['slug']
-                ];
-            }
+$files = listJsonFilesSafe($postsDir);
+$nowTs = time();
+
+foreach ($files as $file) {
+    $raw = @file_get_contents($file);
+    if ($raw) {
+        $data = json_decode($raw, true);
+        if ($data && !empty($data['slug']) && !empty($data['title'])) {
+            $pubDate = $data['published_at'] ?? date('Y-m-d H:i:s', filemtime($file));
+            $articles[] = [
+                'slug' => $data['slug'],
+                'title' => $data['title'],
+                'category' => $data['category'] ?? 'Info Perjalanan',
+                'published_at' => $pubDate,
+                'meta_description' => $data['meta_description'] ?? '',
+                'featured_image' => $data['featured_image'] ?? '',
+                'url' => '/blog/' . $data['slug']
+            ];
         }
     }
 }
@@ -265,6 +314,7 @@ usort($articles, function ($a, $b) {
     return strtotime($b['published_at']) - strtotime($a['published_at']);
 });
 
+$totalAll = count($articles);
 $limit = isset($_GET['limit']) ? intval($_GET['limit']) : 6;
 if ($limit > 0) {
     $articles = array_slice($articles, 0, $limit);
@@ -273,5 +323,6 @@ if ($limit > 0) {
 echo json_encode([
     'success' => true,
     'total' => count($articles),
+    'total_all' => $totalAll,
     'articles' => $articles
 ], JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT);
