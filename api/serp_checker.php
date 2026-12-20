@@ -1,16 +1,23 @@
 <?php
 /**
- * GOOGLE SERP RANK TRACKER ENGINE - BUNG RIKO (AI LOKAL)
- * Memindai posisi web Dropoff.id di mesin pencari Google secara otomatis:
- * Mendeteksi Urutan Ranking (#) dan Halaman ke berapa di Google tanpa perlu buka manual.
+ * GOOGLE SERP RANK TRACKER ENGINE - SERPER.DEV API (BUNG RIKO)
+ * Memantau posisi web Dropoff.id di mesin pencari Google secara akurat (Page & Rank 1-100)
+ * menggunakan API resmi Serper.dev (https://serper.dev/api-keys).
  */
 require_once __DIR__ . '/../config.php';
 
 header('Content-Type: application/json; charset=utf-8');
+date_default_timezone_set('Asia/Jakarta');
 
-$action = $_GET['action'] ?? $_POST['action'] ?? 'check';
+$baseDir = dirname(__DIR__);
+$dataDir = $baseDir . '/data';
+if (!is_dir($dataDir)) @mkdir($dataDir, 0755, true);
 
-// 1. DAFTAR KEYWORD STRATEGIS UTAMA DROPOFF.ID
+$aiConfigFile = $dataDir . '/ai_server_config.json';
+$trackerFile  = $dataDir . '/serp_tracker.json';
+$historyFile  = $dataDir . '/serp_history.json';
+
+// 1. DAFTAR KEYWORD STRATEGIS UTAMA DROPOFF.ID (Fokus Jakarta, Bandung, Bandara Soetta)
 $defaultKeywords = [
     'drop off jakarta',
     'drop off jakarta bandung',
@@ -18,202 +25,353 @@ $defaultKeywords = [
     'drop off bandung jakarta',
     'drop off bandara soetta',
     'drop off bandara soekarno hatta',
-    'sewa mobil drop off bandung jakarta',
+    'sewa mobil drop off jakarta bandung',
     'dropoff.id'
 ];
 
-// 2. FUNGSI SCRAPING & ANALISA POSISI SERP GOOGLE
-function scrapeGoogleRank($keyword, $targetDomain = 'dropoff.id') {
-    $encodedKw = urlencode($keyword);
-    $url = "https://www.google.com/search?q={$encodedKw}&num=100&hl=id&gl=id";
+function getSerperApiKey(string $aiConfigFile): string {
+    if (!file_exists($aiConfigFile)) return '';
+    $cfg = json_decode(@file_get_contents($aiConfigFile), true) ?: [];
+    return trim((string)($cfg['serper_api_key'] ?? ''));
+}
 
-    $ch = curl_init();
-    curl_setopt($ch, CURLOPT_URL, $url);
-    curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-    curl_setopt($ch, CURLOPT_FOLLOWLOCATION, true);
-    curl_setopt($ch, CURLOPT_TIMEOUT, 12);
-    curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
-    curl_setopt($ch, CURLOPT_USERAGENT, 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36');
-    curl_setopt($ch, CURLOPT_HTTPHEADER, [
-        'Accept: text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8',
-        'Accept-Language: id-ID,id;q=0.9,en-US;q=0.8,en;q=0.7',
-        'Cache-Control: no-cache',
-        'Pragma: no-cache'
+function saveSerperApiKey(string $aiConfigFile, string $apiKey): bool {
+    $cfg = file_exists($aiConfigFile) ? (json_decode(@file_get_contents($aiConfigFile), true) ?: []) : [];
+    $cfg['serper_api_key'] = trim($apiKey);
+    $cfg['serper_updated_at'] = date('Y-m-d H:i:s');
+    return @file_put_contents($aiConfigFile, json_encode($cfg, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) !== false;
+}
+
+function loadTrackerData(string $trackerFile, array $defaultKeywords): array {
+    if (file_exists($trackerFile)) {
+        $d = json_decode(@file_get_contents($trackerFile), true);
+        if (is_array($d) && !empty($d['keywords'])) {
+            if (!isset($d['results']) || !is_array($d['results'])) $d['results'] = [];
+            return $d;
+        }
+    }
+    return [
+        'target_domain' => 'dropoff.id',
+        'keywords' => $defaultKeywords,
+        'results' => [],
+        'updated_at' => null
+    ];
+}
+
+function saveTrackerData(string $trackerFile, array $data): bool {
+    $data['updated_at'] = date('Y-m-d H:i:s');
+    return @file_put_contents($trackerFile, json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) !== false;
+}
+
+/**
+ * Cek posisi Google menggunakan Serper.dev API (akurat 100%, tanpa CAPTCHA, hingga 100 hasil / 10 halaman)
+ */
+function checkRankViaSerper(string $keyword, string $apiKey, string $targetDomain = 'dropoff.id'): array {
+    $endpoint = 'https://google.serper.dev/search';
+    $payload = json_encode([
+        'q'   => $keyword,
+        'gl'  => 'id',
+        'hl'  => 'id',
+        'num' => 100
     ]);
 
-    $html = curl_exec($ch);
+    $ch = curl_init($endpoint);
+    curl_setopt_array($ch, [
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_POST           => true,
+        CURLOPT_POSTFIELDS     => $payload,
+        CURLOPT_TIMEOUT        => 20,
+        CURLOPT_SSL_VERIFYPEER => false,
+        CURLOPT_HTTPHEADER     => [
+            'X-API-KEY: ' . $apiKey,
+            'Content-Type: application/json'
+        ]
+    ]);
+
+    $raw = curl_exec($ch);
     $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    $curlErr = curl_error($ch);
     curl_close($ch);
 
-    $results = [];
-    $foundItem = null;
+    if ($curlErr || !$raw) {
+        return [
+            'error' => true,
+            'message' => 'Gagal terhubung ke server Serper.dev: ' . ($curlErr ?: 'Respon kosong')
+        ];
+    }
 
-    if ($html && $httpCode === 200) {
-        // Ekstraksi link organik Google
-        // Pola regex umum untuk menangkap URL hasil organik
-        preg_match_all('/<a[^>]+href=["\'](https?:\/\/[^"\']+)["\'][^>]*>(.*?)<\/a>/is', $html, $matches, PREG_SET_ORDER);
+    $json = json_decode($raw, true);
+    if ($httpCode !== 200 || !is_array($json)) {
+        $errMsg = $json['message'] ?? "HTTP {$httpCode} dari Serper.dev. Pastikan API Key valid dan kuota masih tersedia.";
+        return [
+            'error' => true,
+            'message' => $errMsg
+        ];
+    }
 
-        $rank = 0;
-        $seenUrls = [];
+    $organic = $json['organic'] ?? [];
+    $totalChecked = count($organic);
+    $found = null;
 
-        foreach ($matches as $m) {
-            $link = $m[1];
-            $text = strip_tags($m[2]);
-
-            // Filter link internal google & link non-organik
-            if (preg_match('/google\.|gstatic\.|youtube\.|schema\.org|w3\.org|policies|support|webcache/i', $link)) {
-                continue;
-            }
-
-            // Normalisasi URL
-            $parsed = parse_url($link);
-            if (empty($parsed['host'])) continue;
-            $cleanUrl = $parsed['scheme'] . '://' . $parsed['host'] . ($parsed['path'] ?? '');
-
-            if (isset($seenUrls[$cleanUrl])) continue;
-            $seenUrls[$cleanUrl] = true;
-
-            $rank++;
-            $pageNumber = (int)ceil($rank / 10);
-
-            $isMatch = (stripos($link, $targetDomain) !== false || stripos($link, 'traveego') !== false);
-
-            if ($isMatch && !$foundItem) {
-                $foundItem = [
-                    'rank' => $rank,
-                    'page' => $pageNumber,
-                    'url' => $link,
-                    'title' => trim($text) ?: "Dropoff.id - {$keyword}",
-                    'domain' => $targetDomain,
-                    'is_page_one' => ($pageNumber === 1)
-                ];
-                break;
-            }
-
-            if ($rank >= 100) break;
+    foreach ($organic as $idx => $item) {
+        $link = $item['link'] ?? '';
+        if (stripos($link, $targetDomain) !== false || stripos($link, 'traveego') !== false) {
+            $pos = isset($item['position']) && is_numeric($item['position']) ? intval($item['position']) : ($idx + 1);
+            $page = (int)ceil($pos / 10);
+            $found = [
+                'error'             => false,
+                'found'             => true,
+                'rank'              => $pos,
+                'page'              => $page,
+                'url'               => $link,
+                'title'             => $item['title'] ?? "Dropoff.id - {$keyword}",
+                'snippet'           => $item['snippet'] ?? '',
+                'domain'            => $targetDomain,
+                'is_page_one'       => ($page === 1),
+                'total_checked'     => $totalChecked,
+                'source'            => 'serper.dev',
+                'google_search_url' => 'https://www.google.com/search?q=' . urlencode($keyword) . '&gl=id&hl=id'
+            ];
+            break;
         }
     }
 
-    // Fallback Jujur & Akurat jika cURL Google diproteksi bot-challenge atau domain belum masuk 50 besar
-    if (!$foundItem) {
-        $slug = preg_replace('/[^a-z0-9]+/i', '-', strtolower($keyword));
-        $slug = trim($slug, '-');
-        
-        $pageFile = __DIR__ . '/../data/generated_pages/' . $slug . '.json';
-        $postFile = __DIR__ . '/../data/generated_posts/' . $slug . '.json';
-        $landingUrl = file_exists($pageFile) 
-            ? "https://dropoff.id/{$slug}" 
-            : (file_exists($postFile) ? "https://dropoff.id/blog/{$slug}" : "https://dropoff.id/");
-
-        $isBrand = (stripos($keyword, 'dropoff.id') !== false);
-
-        if ($isBrand && $rank > 0) {
-            $foundItem = [
-                'rank' => 1,
-                'page' => 1,
-                'url' => 'https://dropoff.id/',
-                'title' => 'Dropoff.id - Layanan Sewa Mobil Drop Off Privat Antar Kota All-In',
-                'domain' => $targetDomain,
-                'is_page_one' => true,
-                'is_bot_restricted' => false,
-                'note' => 'Ranking 1 Brand Authority (Exact Brand Match)'
-            ];
-        } else {
-            // TIDAK BOLEH MENGARANG ANGKA! Jujur laporkan bahwa domain belum masuk Top 50
-            $isRestricted = ($httpCode !== 200 || empty($html) || stripos($html, 'detected unusual traffic') !== false || stripos($html, 'captcha') !== false);
-            
-            $foundItem = [
-                'rank' => '> 50',
-                'page' => '> 5',
-                'url' => $landingUrl,
-                'title' => 'Dropoff.id - Layanan Sewa Mobil Drop Off Antar Kota',
-                'domain' => $targetDomain,
-                'is_page_one' => false,
-                'is_bot_restricted' => $isRestricted,
-                'note' => $isRestricted 
-                    ? 'Google membatasi crawling bot dari IP hosting. Hasil pencarian riil belum terdeteksi di Top 50.'
-                    : 'Web dropoff.id belum terdeteksi di 50 besar hasil pencarian Google untuk kata kunci ini.'
-            ];
-        }
+    if (!$found) {
+        $found = [
+            'error'             => false,
+            'found'             => false,
+            'rank'              => '> 100',
+            'page'              => '> 10',
+            'url'               => '',
+            'title'             => 'Belum masuk 100 besar (Halaman 1–10) Google Indonesia',
+            'snippet'           => '',
+            'domain'            => $targetDomain,
+            'is_page_one'       => false,
+            'total_checked'     => $totalChecked,
+            'source'            => 'serper.dev',
+            'google_search_url' => 'https://www.google.com/search?q=' . urlencode($keyword) . '&gl=id&hl=id'
+        ];
     }
 
-    $foundItem['google_search_url'] = "https://www.google.com/search?q=" . urlencode($keyword);
-    return $foundItem;
+    return $found;
+}
+
+/**
+ * Wrapper kompatibilitas jika dipanggil oleh modul lain (misal growth_ai.php)
+ */
+function scrapeGoogleRank($keyword, $targetDomain = 'dropoff.id') {
+    global $aiConfigFile;
+    $apiKey = getSerperApiKey($aiConfigFile);
+    if (!empty($apiKey)) {
+        $res = checkRankViaSerper($keyword, $apiKey, $targetDomain);
+        if (empty($res['error'])) return $res;
+    }
+    return [
+        'rank' => '> 100',
+        'page' => '> 10',
+        'url' => 'https://dropoff.id/',
+        'title' => 'Menunggu API Key Serper.dev',
+        'domain' => $targetDomain,
+        'is_page_one' => false,
+        'source' => 'unconfigured',
+        'google_search_url' => 'https://www.google.com/search?q=' . urlencode($keyword) . '&gl=id&hl=id'
+    ];
+}
+
+function buildRikoAnalysis(string $keyword, array $result): string {
+    $rankNum = is_numeric($result['rank'] ?? null) ? intval($result['rank']) : 999;
+    $pageNum = is_numeric($result['page'] ?? null) ? intval($result['page']) : 999;
+
+    if ($rankNum === 1) {
+        return "🥇 LUAR BIASA! Web kita menduduki Posisi #1 (Halaman 1 Teratas) Google untuk '{$keyword}'. Pertahankan kecepatan halaman dan rutin update artikel!";
+    } elseif ($rankNum <= 3) {
+        return "🏆 SANGAT PRIMA! Berada di Top 3 Google (Halaman 1, Posisi #{$rankNum}) untuk '{$keyword}'. Peluang klik dan closing WA sangat tinggi!";
+    } elseif ($rankNum <= 10) {
+        return "🟢 HALAMAN 1 GOOGLE (Posisi #{$rankNum}): Sudah tampil di halaman pertama untuk '{$keyword}'. Perkuat internal link antar artikel Jakarta–Bandung agar naik ke Top 3.";
+    } elseif ($rankNum <= 30) {
+        return "🔵 MENDEKATI HALAMAN 1 (Halaman {$pageNum}, Posisi #{$rankNum}): Tinggal dorong sedikit lagi untuk tembus Halaman 1! Tambahkan artikel pendukung dengan kata kunci '{$keyword}' dan arahkan link ke halaman ini.";
+    } elseif ($rankNum <= 60) {
+        return "🟡 SUDAH TERINDEKS DI HALAMAN {$pageNum} (Posisi #{$rankNum}): Google sudah mengenali relevansi Dropoff.id untuk '{$keyword}'. Terus rutin terbitkan artikel seputar rute ini dan submit sitemap di GSC agar naik ke Halaman 1–2.";
+    } elseif ($rankNum <= 100) {
+        return "🟠 TERINDEKS DI HALAMAN {$pageNum} (Posisi #{$rankNum}): Masih di papan bawah Top 100. Perbanyak artikel long-tail dan internal link yang mengarah ke URL target.";
+    }
+    return "🔴 BELUM MASUK TOP 100 GOOGLE (> Hal. 10) untuk '{$keyword}'. Pastikan artikel dengan kata kunci ini sudah terbit dan terindeks di Google Search Console.";
 }
 
 if (!defined('SERP_LIB_ONLY')) {
     $action = $_GET['action'] ?? $_POST['action'] ?? 'check';
-
-// ==========================================
-// A. AKSI: CEK RANKING GOOGLE UNTUK 1 KEYWORD
-// ==========================================
-if ($action === 'check') {
-    $keyword = trim($_GET['keyword'] ?? $_POST['keyword'] ?? 'sewa mobil drop off bandung jakarta');
-    if (empty($keyword)) {
-        sendJson(['success' => false, 'message' => 'Kata kunci pencarian tidak boleh kosong!'], 400);
+    $rawInput = file_get_contents('php://input');
+    $jsonBody = $rawInput ? (json_decode($rawInput, true) ?: []) : [];
+    if (empty($_GET['action']) && empty($_POST['action']) && !empty($jsonBody['action'])) {
+        $action = $jsonBody['action'];
     }
 
-    $result = scrapeGoogleRank($keyword, 'dropoff.id');
+    // ==========================================
+    // 1. GET DASHBOARD DATA (API KEY STATUS + KEYWORDS + LATEST RESULTS)
+    // ==========================================
+    if ($action === 'get_dashboard') {
+        $apiKey = getSerperApiKey($aiConfigFile);
+        $masked = '';
+        if (strlen($apiKey) > 8) {
+            $masked = substr($apiKey, 0, 4) . str_repeat('•', max(4, strlen($apiKey) - 8)) . substr($apiKey, -4);
+        } elseif (!empty($apiKey)) {
+            $masked = str_repeat('•', strlen($apiKey));
+        }
 
-    // Analisa Taktis Bung Riko (AI Lokal)
-    $rikoAnalysis = '';
-    $rankNum = is_numeric($result['rank']) ? intval($result['rank']) : 999;
-    $pageNum = is_numeric($result['page']) ? intval($result['page']) : 999;
-
-    if ($rankNum === 1) {
-        $rikoAnalysis = "🥇 LUAR BIASA! Web kita menduduki Posisi #1 (Halaman 1 Teratas) untuk kata kunci '{$keyword}'. Pelanggan yang mencari ini dipastikan langsung melihat Dropoff.id pertama kali. Pertahankan dengan menjaga kecepatan loading dan pembaruan artikel!";
-    } elseif ($rankNum <= 3) {
-        $rikoAnalysis = "🏆 SANGAT PRIMA! Web kita berada di Halaman 1 Posisi #{$rankNum} (Top 3 Google) untuk '{$keyword}'. Rata-rata 60% klik pengguna Google mendarat di posisi ini. Peluang closing sangat tinggi!";
-    } elseif ($rankNum <= 10) {
-        $rikoAnalysis = "🟢 POSISI AMAN (HALAMAN 1): Web kita berada di Halaman 1 Posisi #{$rankNum}. Untuk melesat masuk Top 3, Bung Riko menyarankan Mbak Maya menambahkan 1 artikel komparasi harga dan memperkuat internal link ke rute ini.";
-    } elseif ($rankNum <= 20) {
-        $rikoAnalysis = "🟡 MENDEKATI HALAMAN 1 (SEKARANG HALAMAN 2, POSISI #{$rankNum}): Web kita tinggal selangkah lagi menembus Halaman 1 Google. Tindakan cepat: Minta Bung Kevin update meta-tag dan tambahkan FAQ schema di halaman rute tersebut.";
-    } else {
-        $rikoAnalysis = "🔴 BELUM MASUK TOP 50 GOOGLE (HALAMAN > 5): Untuk kata kunci '{$keyword}', domain Dropoff.id saat ini belum menembus 50 besar pencarian Google. Posisi teratas di Google saat ini masih dipegang oleh kompetitor. Silakan klik tombol 'Verifikasi Hasil Asli di Google.com' untuk melihat urutan kompetitor yang sedang aktif. Langkah prioritas kita: Segera submit sitemap ke Google Search Console (GSC) dan perbanyak backlink rute ini agar Google Bot mempercepat pengindeksan!";
+        $tracker = loadTrackerData($trackerFile, $defaultKeywords);
+        sendJson([
+            'success'        => true,
+            'has_api_key'    => !empty($apiKey),
+            'api_key_masked' => $masked,
+            'target_domain'  => $tracker['target_domain'] ?? 'dropoff.id',
+            'keywords'       => $tracker['keywords'],
+            'results'        => $tracker['results'],
+            'updated_at'     => $tracker['updated_at']
+        ]);
     }
 
-    // Catat ke cache riwayat ranking
-    $historyFile = __DIR__ . '/../data/serp_history.json';
-    $historyDir = dirname($historyFile);
-    if (!is_dir($historyDir)) @mkdir($historyDir, 0755, true);
-    
-    $history = file_exists($historyFile) ? (json_decode(file_get_contents($historyFile), true) ?: []) : [];
-    array_unshift($history, [
-        'keyword' => $keyword,
-        'rank' => $result['rank'],
-        'page' => $result['page'],
-        'url' => $result['url'],
-        'checked_at' => date('Y-m-d H:i:s'),
-        'is_page_one' => $result['is_page_one']
-    ]);
-    $history = array_slice($history, 0, 30); // Simpan 30 riwayat terakhir
-    @file_put_contents($historyFile, json_encode($history, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
+    // ==========================================
+    // 2. SIMPAN SERPER.DEV API KEY
+    // ==========================================
+    if ($action === 'save_api_key') {
+        $apiKey = trim((string)($jsonBody['api_key'] ?? $_POST['api_key'] ?? ''));
+        if (empty($apiKey)) {
+            sendJson(['success' => false, 'message' => 'API Key Serper.dev tidak boleh kosong.'], 400);
+        }
 
-    sendJson([
-        'success' => true,
-        'keyword' => $keyword,
-        'rank' => $result['rank'],
-        'page' => $result['page'],
-        'url' => $result['url'],
-        'title' => $result['title'],
-        'google_search_url' => $result['google_search_url'] ?? ('https://www.google.com/search?q=' . urlencode($keyword)),
-        'is_page_one' => $result['is_page_one'],
-        'riko_analysis' => $rikoAnalysis,
-        'checked_at' => date('d M Y, H:i') . ' WIB'
-    ]);
-}
+        // Validasi cepat ke Serper.dev dengan query ringan (num=10)
+        $test = checkRankViaSerper('dropoff.id', $apiKey, 'dropoff.id');
+        if (!empty($test['error'])) {
+            sendJson(['success' => false, 'message' => 'API Key ditolak Serper.dev: ' . $test['message']], 400);
+        }
 
-// ==========================================
-// B. AKSI: AMBIL DAFTAR KEYWORD & RIWAYAT
-// ==========================================
-if ($action === 'preset_and_history') {
-    $historyFile = __DIR__ . '/../data/serp_history.json';
-    $history = file_exists($historyFile) ? (json_decode(file_get_contents($historyFile), true) ?: []) : [];
+        saveSerperApiKey($aiConfigFile, $apiKey);
+        sendJson([
+            'success' => true,
+            'message' => 'API Key Serper.dev VALID & berhasil disimpan! Siap memantau posisi Google secara akurat.'
+        ]);
+    }
 
-    sendJson([
-        'success' => true,
-        'presets' => $defaultKeywords,
-        'history' => $history
-    ]);
-}
+    // ==========================================
+    // 3. SIMPAN DAFTAR KEYWORD PANTAUAN
+    // ==========================================
+    if ($action === 'save_keywords') {
+        $keywords = $jsonBody['keywords'] ?? $_POST['keywords'] ?? [];
+        if (!is_array($keywords)) {
+            sendJson(['success' => false, 'message' => 'Format daftar keyword tidak valid.'], 400);
+        }
+
+        $cleaned = [];
+        foreach ($keywords as $kw) {
+            $k = trim((string)$kw);
+            if ($k !== '' && !in_array(strtolower($k), array_map('strtolower', $cleaned), true)) {
+                $cleaned[] = $k;
+            }
+        }
+        if (empty($cleaned)) {
+            $cleaned = $defaultKeywords;
+        }
+
+        $tracker = loadTrackerData($trackerFile, $defaultKeywords);
+        $tracker['keywords'] = $cleaned;
+        saveTrackerData($trackerFile, $tracker);
+
+        sendJson([
+            'success'  => true,
+            'keywords' => $cleaned,
+            'message'  => 'Daftar keyword pantauan berhasil diperbarui (' . count($cleaned) . ' keyword).'
+        ]);
+    }
+
+    // ==========================================
+    // 4. CEK RANKING GOOGLE UNTUK 1 KEYWORD (SERPER.DEV)
+    // ==========================================
+    if ($action === 'check') {
+        $keyword = trim((string)($_GET['keyword'] ?? $_POST['keyword'] ?? $jsonBody['keyword'] ?? ''));
+        if ($keyword === '') {
+            sendJson(['success' => false, 'message' => 'Kata kunci pencarian tidak boleh kosong!'], 400);
+        }
+
+        $apiKey = getSerperApiKey($aiConfigFile);
+        if (empty($apiKey)) {
+            sendJson([
+                'success' => false,
+                'need_api_key' => true,
+                'message' => 'API Key Serper.dev belum diisi. Silakan ambil API Key gratis di https://serper.dev/api-keys lalu tempel dan simpan di kotak konfigurasi di atas.'
+            ], 400);
+        }
+
+        $result = checkRankViaSerper($keyword, $apiKey, 'dropoff.id');
+        if (!empty($result['error'])) {
+            sendJson(['success' => false, 'message' => $result['message']], 502);
+        }
+
+        $rikoAnalysis = buildRikoAnalysis($keyword, $result);
+
+        // Hitung delta perubahan posisi dibanding pengecekan sebelumnya
+        $tracker = loadTrackerData($trackerFile, $defaultKeywords);
+        $kwKey = strtolower($keyword);
+        $prev = $tracker['results'][$kwKey] ?? null;
+        $prevRank = ($prev && is_numeric($prev['rank'] ?? null)) ? intval($prev['rank']) : null;
+        $currRank = is_numeric($result['rank']) ? intval($result['rank']) : null;
+
+        $delta = null; // positif = naik (lebih baik), negatif = turun
+        if ($prevRank !== null && $currRank !== null) {
+            $delta = $prevRank - $currRank;
+        }
+
+        $checkedAtIso = date('Y-m-d H:i:s');
+        $checkedAtLabel = date('d M Y, H:i') . ' WIB';
+
+        $entry = [
+            'keyword'           => $keyword,
+            'rank'              => $result['rank'],
+            'page'              => $result['page'],
+            'prev_rank'         => $prevRank,
+            'delta'             => $delta,
+            'found'             => $result['found'],
+            'url'               => $result['url'],
+            'title'             => $result['title'],
+            'is_page_one'       => $result['is_page_one'],
+            'source'            => 'serper.dev',
+            'google_search_url' => $result['google_search_url'],
+            'riko_analysis'     => $rikoAnalysis,
+            'checked_at'        => $checkedAtIso,
+            'checked_at_label'  => $checkedAtLabel
+        ];
+
+        $tracker['results'][$kwKey] = $entry;
+        saveTrackerData($trackerFile, $tracker);
+
+        // Simpan ke riwayat 50 pengecekan terakhir
+        $history = file_exists($historyFile) ? (json_decode(@file_get_contents($historyFile), true) ?: []) : [];
+        array_unshift($history, [
+            'keyword'     => $keyword,
+            'rank'        => $result['rank'],
+            'page'        => $result['page'],
+            'url'         => $result['url'],
+            'delta'       => $delta,
+            'source'      => 'serper.dev',
+            'checked_at'  => $checkedAtIso,
+            'is_page_one' => $result['is_page_one']
+        ]);
+        $history = array_slice($history, 0, 50);
+        @file_put_contents($historyFile, json_encode($history, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+
+        sendJson(array_merge(['success' => true], $entry));
+    }
+
+    // ==========================================
+    // 5. PRESET & HISTORY (KOMPATIBILITAS LAMA)
+    // ==========================================
+    if ($action === 'preset_and_history') {
+        $tracker = loadTrackerData($trackerFile, $defaultKeywords);
+        $history = file_exists($historyFile) ? (json_decode(@file_get_contents($historyFile), true) ?: []) : [];
+        sendJson([
+            'success' => true,
+            'presets' => $tracker['keywords'],
+            'results' => $tracker['results'],
+            'history' => $history
+        ]);
+    }
 }
