@@ -5,3 +5,5 @@ uploads/*
 !uploads/.gitkeep
 *.log
 .DS_Store
+data/gsc_service_account.json
+data/gsc_cache.json

@@ -402,47 +402,70 @@
             <div id="topLocationsList" style="font-size: 12.5px; color: #334155;">Memuat sebaran lokasi pengunjung...</div>
         </div>
 
-        <!-- TABEL PANTAU POSISI GOOGLE (SERPER.DEV API - BUNG RIKO) -->
+        <!-- TABEL PANTAU POSISI GOOGLE (GOOGLE SEARCH CONSOLE RESMI) -->
         <div class="serp-card">
-            <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px; margin-bottom: 16px;">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px; margin-bottom: 14px;">
                 <div>
                     <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
                         <span style="font-size: 20px;">🎯</span>
-                        <span style="font-size: 16px; font-weight: 800; color: #F8FAFC;">Tabel Pantau Posisi Web di Google (SERP Rank Tracker)</span>
-                        <span style="background: #312E81; color: #A5B4FC; font-size: 10.5px; font-weight: 700; padding: 3px 9px; border-radius: 6px;">Powered by Serper.dev API</span>
-                        <span id="serperStatusBadge" style="background: #475569; color: #E2E8F0; font-size: 10.5px; font-weight: 700; padding: 3px 9px; border-radius: 6px;">Memeriksa API Key...</span>
+                        <span style="font-size: 16px; font-weight: 800; color: #F8FAFC;">Tabel Pantau Posisi Web di Google (Google Search Console Resmi)</span>
+                        <span style="background: #065F46; color: #6EE7B7; font-size: 10.5px; font-weight: 700; padding: 3px 9px; border-radius: 6px;">100% Data Resmi Google</span>
+                        <span id="gscStatusBadge" style="background: #475569; color: #E2E8F0; font-size: 10.5px; font-weight: 700; padding: 3px 9px; border-radius: 6px;">Memeriksa koneksi GSC...</span>
                     </div>
-                    <div style="font-size: 12px; color: #94A3B8; margin-top: 4px;">
-                        Pantau halaman (Page 1–10) &amp; urutan ranking (#1–#100) domain <b>dropoff.id</b> di Google Indonesia secara real-time tanpa CAPTCHA.
+                    <div style="font-size: 12px; color: #94A3B8; margin-top: 4px;" id="gscMetaSub">
+                        Menarik data rata-rata posisi halaman &amp; ranking riil domain <b>dropoff.id</b> langsung dari Google Search Console API.
                     </div>
                 </div>
-                <button type="button" onclick="checkAllTrackedKeywords()" id="btnCheckAllSerp" style="height: 40px; padding: 0 18px; background: linear-gradient(135deg, #16A34A, #15803D); color: #FFF; border: none; border-radius: 9px; font-weight: 800; font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; box-shadow: 0 4px 12px rgba(22,163,74,0.3);">
-                    <span>🔄</span>
-                    <span>Cek Semua Keyword Sekarang</span>
-                </button>
-            </div>
-
-            <!-- Panel Konfigurasi API Key Serper.dev -->
-            <div style="background: rgba(15, 23, 42, 0.72); border: 1px solid #334155; border-radius: 10px; padding: 12px 14px; margin-bottom: 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; justify-content: space-between;">
-                <div style="font-size: 12px; color: #CBD5E1;">
-                    🔑 <b>API Key Serper.dev:</b>
-                    <a href="https://serper.dev/api-keys" target="_blank" rel="noopener" style="color: #38BDF8; text-decoration: underline; margin-left: 4px;">Ambil API Key di serper.dev/api-keys ↗</a>
-                    <span id="serperMaskedInfo" style="color: #94A3B8; margin-left: 8px; font-family: monospace;"></span>
-                </div>
-                <div style="display: flex; gap: 8px; flex: 1; max-width: 440px; min-width: 240px;">
-                    <input type="password" id="serperApiKeyInput" placeholder="Tempel X-API-KEY dari serper.dev di sini..." style="flex: 1; height: 36px; border-radius: 7px; border: 1px solid #475569; background: #020617; color: #F8FAFC; padding: 0 12px; font-size: 12.5px; outline: none;">
-                    <button type="button" onclick="saveSerperKey()" id="btnSaveSerperKey" style="height: 36px; padding: 0 14px; background: #2563EB; color: #FFF; border: none; border-radius: 7px; font-weight: 700; font-size: 12px; cursor: pointer; white-space: nowrap;">
-                        💾 Simpan Key
+                <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                    <select id="gscDaysSelect" style="height: 38px; border-radius: 8px; border: 1px solid #475569; background: #0F172A; color: #F8FAFC; padding: 0 10px; font-size: 12.5px; font-weight: 700;">
+                        <option value="7">7 Hari Terakhir</option>
+                        <option value="28" selected>28 Hari Terakhir</option>
+                        <option value="90">90 Hari Terakhir</option>
+                    </select>
+                    <button type="button" onclick="syncGscNow()" id="btnSyncGsc" style="height: 38px; padding: 0 16px; background: linear-gradient(135deg, #16A34A, #15803D); color: #FFF; border: none; border-radius: 8px; font-weight: 800; font-size: 12.5px; cursor: pointer; display: inline-flex; align-items: center; gap: 7px;">
+                        <span>🔄</span>
+                        <span>Tarik Data Resmi GSC</span>
+                    </button>
+                    <button type="button" onclick="toggleGscSetup()" style="height: 38px; padding: 0 12px; background: #334155; color: #E2E8F0; border: 1px solid #475569; border-radius: 8px; font-weight: 700; font-size: 12px; cursor: pointer;">
+                        ⚙️ Pengaturan GSC
                     </button>
                 </div>
             </div>
 
-            <!-- Bar Tambah Keyword Baru -->
-            <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px;">
-                <input type="text" id="newSerpKeywordInput" placeholder="Tambah kata kunci baru (contoh: drop off bandara soetta ke lembang)..." style="flex: 1; min-width: 240px; height: 38px; border-radius: 8px; border: 1px solid #475569; background: #0F172A; color: #FFF; padding: 0 14px; font-size: 13px; font-weight: 600; outline: none;">
-                <button type="button" onclick="addTrackedKeyword()" style="height: 38px; padding: 0 16px; background: #334155; color: #F8FAFC; border: 1px solid #475569; border-radius: 8px; font-weight: 700; font-size: 12.5px; cursor: pointer;">
-                    ➕ Tambah Keyword ke Tabel
+            <!-- Panel Pengaturan Koneksi Google Search Console (Service Account JSON) -->
+            <div id="gscSetupPanel" style="display: none; background: rgba(15, 23, 42, 0.85); border: 1px solid #334155; border-radius: 10px; padding: 14px 16px; margin-bottom: 16px;">
+                <div style="font-size: 13px; font-weight: 800; color: #38BDF8; margin-bottom: 8px;">🔑 Hubungkan Google Search Console (Sekali Setup, Berlaku Selamanya)</div>
+                <ol style="margin: 0 0 12px 18px; padding: 0; font-size: 12px; color: #CBD5E1; line-height: 1.65;">
+                    <li>Buka <a href="https://console.cloud.google.com/apis/library/searchconsole.googleapis.com" target="_blank" rel="noopener" style="color: #60A5FA; text-decoration: underline;">Google Cloud Console ↗</a> → aktifkan <b>Google Search Console API</b> → buka menu <b>IAM &amp; Admin &rarr; Service Accounts</b> → buat Service Account → tab <b>Keys &rarr; Add Key &rarr; JSON</b> (file <code>.json</code> akan terunduh).</li>
+                    <li>Buka <a href="https://search.google.com/search-console" target="_blank" rel="noopener" style="color: #60A5FA; text-decoration: underline;">Google Search Console ↗</a> → pilih properti <b>dropoff.id</b> → <b>Pengaturan &rarr; Pengguna dan izin &rarr; Tambahkan pengguna</b> → masukkan alamat <code>client_email</code> dari file JSON (izin: <b>Terbatas / Restricted</b>).</li>
+                    <li>Upload file <code>.json</code> di bawah (atau tempel isinya) lalu klik <b>Simpan &amp; Tes Koneksi GSC</b>.</li>
+                </ol>
+                <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px;">
+                    <input type="file" id="gscJsonFileInput" accept=".json,application/json" onchange="handleGscJsonFile(event)" style="font-size: 12px; color: #CBD5E1;">
+                    <span id="gscClientEmailInfo" style="font-size: 11.5px; color: #94A3B8; font-family: monospace;"></span>
+                </div>
+                <textarea id="gscJsonTextarea" rows="4" placeholder='Tempel seluruh isi file Service Account JSON di sini (dimulai dengan { "type": "service_account", ... })' style="width: 100%; border-radius: 8px; border: 1px solid #475569; background: #020617; color: #E2E8F0; padding: 10px 12px; font-size: 12px; font-family: monospace; outline: none; margin-bottom: 10px;"></textarea>
+                <button type="button" onclick="saveGscCredentials()" id="btnSaveGscCreds" style="height: 36px; padding: 0 18px; background: #2563EB; color: #FFF; border: none; border-radius: 8px; font-weight: 800; font-size: 12.5px; cursor: pointer;">
+                    💾 Simpan &amp; Tes Koneksi GSC
                 </button>
+            </div>
+
+            <!-- Tab Switcher: Keyword Sasaran vs Semua Keyword Riil di GSC -->
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px;">
+                <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                    <button type="button" id="tabBtnTargetKws" onclick="switchGscTab('target')" style="height: 34px; padding: 0 14px; background: #2563EB; color: #FFF; border: none; border-radius: 8px; font-weight: 800; font-size: 12px; cursor: pointer;">
+                        🎯 Keyword Sasaran Kita
+                    </button>
+                    <button type="button" id="tabBtnAllGscKws" onclick="switchGscTab('all')" style="height: 34px; padding: 0 14px; background: #1E293B; color: #CBD5E1; border: 1px solid #334155; border-radius: 8px; font-weight: 700; font-size: 12px; cursor: pointer;">
+                        📊 Semua Keyword Asli Google (<span id="allGscKwCount">0</span>)
+                    </button>
+                </div>
+                <div id="addKeywordBar" style="display: flex; gap: 6px; flex: 1; max-width: 420px; min-width: 240px;">
+                    <input type="text" id="newSerpKeywordInput" placeholder="Tambah keyword sasaran baru..." style="flex: 1; height: 34px; border-radius: 7px; border: 1px solid #475569; background: #0F172A; color: #FFF; padding: 0 12px; font-size: 12.5px; outline: none;">
+                    <button type="button" onclick="addTrackedKeyword()" style="height: 34px; padding: 0 12px; background: #334155; color: #F8FAFC; border: 1px solid #475569; border-radius: 7px; font-weight: 700; font-size: 12px; cursor: pointer; white-space: nowrap;">
+                        ➕ Tambah
+                    </button>
+                </div>
             </div>
 
             <!-- TABEL PANTAU POSISI GOOGLE (4 KOLOM UTAMA) -->
@@ -458,15 +481,10 @@
                     </thead>
                     <tbody id="serpTrackerTableBody">
                         <tr>
-                            <td colspan="4" style="text-align: center; padding: 24px; color: #94A3B8;">Memuat daftar keyword pantauan Google...</td>
+                            <td colspan="4" style="text-align: center; padding: 24px; color: #94A3B8;">Memuat data Google Search Console...</td>
                         </tr>
                     </tbody>
                 </table>
-            </div>
-
-            <!-- Kotak Analisa Detail Keyword Terakhir Dicek -->
-            <div id="serpResultBox" style="display: none; margin-top: 14px; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 10px; padding: 12px 16px;">
-                <div style="font-size: 12.5px; color: #E2E8F0; line-height: 1.55;" id="serpResRiko"></div>
             </div>
         </div>
 
@@ -828,136 +846,232 @@
         }
 
         // ============================================================
-        // SERPER.DEV GOOGLE SERP RANK TRACKER TABLE LOGIC
+        // GOOGLE SEARCH CONSOLE (GSC) OFFICIAL 4-COLUMN RANK TRACKER
         // ============================================================
-        let serpDashboardState = { has_api_key: false, keywords: [], results: {} };
+        let gscState = { connected: false, keywords: [], target_rows: [], all_gsc_rows: [], activeTab: 'target' };
 
         function escHtml(str) {
             return String(str || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
         }
 
-        async function loadSerpTrackerDashboard() {
+        function toggleGscSetup(forceShow = null) {
+            const p = document.getElementById('gscSetupPanel');
+            if (!p) return;
+            if (forceShow !== null) p.style.display = forceShow ? 'block' : 'none';
+            else p.style.display = (p.style.display === 'none' || !p.style.display) ? 'block' : 'none';
+        }
+
+        function handleGscJsonFile(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const ta = document.getElementById('gscJsonTextarea');
+                if (ta) ta.value = e.target.result || '';
+            };
+            reader.readAsText(file);
+        }
+
+        function switchGscTab(tab) {
+            gscState.activeTab = tab;
+            const b1 = document.getElementById('tabBtnTargetKws');
+            const b2 = document.getElementById('tabBtnAllGscKws');
+            const addBar = document.getElementById('addKeywordBar');
+
+            if (tab === 'target') {
+                b1.style.background = '#2563EB'; b1.style.color = '#FFF'; b1.style.border = 'none';
+                b2.style.background = '#1E293B'; b2.style.color = '#CBD5E1'; b2.style.border = '1px solid #334155';
+                if (addBar) addBar.style.display = 'flex';
+            } else {
+                b2.style.background = '#2563EB'; b2.style.color = '#FFF'; b2.style.border = 'none';
+                b1.style.background = '#1E293B'; b1.style.color = '#CBD5E1'; b1.style.border = '1px solid #334155';
+                if (addBar) addBar.style.display = 'none';
+            }
+            renderGscTable();
+        }
+
+        async function loadGscDashboard() {
             try {
-                const res = await fetch('/api/serp_checker.php?action=get_dashboard&_t=' + Date.now());
+                const res = await fetch('/api/gsc_tracker.php?action=status&_t=' + Date.now());
                 const data = await res.json();
                 if (!data.success) return;
 
-                serpDashboardState = data;
-                const badge = document.getElementById('serperStatusBadge');
-                const masked = document.getElementById('serperMaskedInfo');
+                gscState.connected = !!data.connected;
+                gscState.keywords = data.keywords || [];
+                gscState.target_rows = data.target_rows || [];
+                gscState.all_gsc_rows = data.all_gsc_rows || [];
 
-                if (data.has_api_key) {
+                const badge = document.getElementById('gscStatusBadge');
+                const sub = document.getElementById('gscMetaSub');
+                const emailInfo = document.getElementById('gscClientEmailInfo');
+                const cntEl = document.getElementById('allGscKwCount');
+                if (cntEl) cntEl.innerText = data.total_gsc_kws || 0;
+
+                if (data.connected) {
                     badge.style.background = '#14532D';
                     badge.style.color = '#86EFAC';
-                    badge.innerText = '🟢 Serper.dev API Aktif';
-                    if (masked) masked.innerText = '(' + data.api_key_masked + ')';
+                    badge.innerText = '🟢 GSC Terhubung' + (data.site_url ? ' (' + data.site_url + ')' : '');
+                    if (emailInfo && data.client_email) emailInfo.innerText = 'Service Account aktif: ' + data.client_email;
+                    if (sub && data.last_sync) {
+                        sub.innerHTML = `Data resmi Google Search Console &bull; Periode <b>${escHtml(data.period || '-')}</b> &bull; Terakhir tarik: <b>${escHtml(data.last_sync)}</b>`;
+                    }
+                    toggleGscSetup(false);
                 } else {
                     badge.style.background = '#78350F';
                     badge.style.color = '#FDE68A';
-                    badge.innerText = '⚠️ API Key Belum Diisi';
-                    if (masked) masked.innerText = '';
+                    badge.innerText = '⚠️ GSC Belum Dihubungkan';
+                    toggleGscSetup(true);
                 }
 
-                renderSerpTrackerTable();
-            } catch (e) {
-                console.error('Gagal memuat dashboard SERP:', e);
+                renderGscTable();
+            } catch (err) {
+                console.error('Gagal memuat dashboard GSC:', err);
             }
         }
 
-        function renderSerpTrackerTable(scanningKw = null) {
+        function buildPageBadgeHtml(page) {
+            const pNum = parseInt(page, 10);
+            if (!isNaN(pNum)) {
+                let bg = '#334155', fg = '#E2E8F0';
+                if (pNum === 1) { bg = '#14532D'; fg = '#4ADE80'; }
+                else if (pNum <= 3) { bg = '#1E3A8A'; fg = '#93C5FD'; }
+                else if (pNum <= 6) { bg = '#78350F'; fg = '#FDE047'; }
+                else { bg = '#7F1D1D'; fg = '#FCA5A5'; }
+                return `<span style="background:${bg}; color:${fg}; padding:4px 12px; border-radius:999px; font-weight:800; font-size:12px;">Halaman ${pNum}</span>`;
+            }
+            return `<span style="color:#94A3B8; font-size:12px;">${escHtml(page || 'Belum ditarik')}</span>`;
+        }
+
+        function renderGscTable() {
             const tbody = document.getElementById('serpTrackerTableBody');
             if (!tbody) return;
 
-            const kws = serpDashboardState.keywords || [];
-            const results = serpDashboardState.results || {};
+            if (gscState.activeTab === 'all') {
+                const rows = gscState.all_gsc_rows || [];
+                if (rows.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; padding:24px; color:#94A3B8;">Belum ada data GSC. Hubungkan akun GSC di atas lalu klik <b>🔄 Tarik Data Resmi GSC</b>.</td></tr>';
+                    return;
+                }
+                tbody.innerHTML = rows.map((r, idx) => `
+                    <tr style="border-bottom: 1px solid #1E293B;" title="Klik: ${r.clicks} | Tayangan: ${r.impressions} | Rata-rata posisi: ${r.position}">
+                        <td style="padding: 11px 14px; text-align: center; color: #94A3B8; font-weight: 700;">${idx + 1}</td>
+                        <td style="padding: 11px 14px; color: #F8FAFC; font-weight: 700;">
+                            ${escHtml(r.keyword)}
+                            <span style="font-size: 11px; color: #64748B; font-weight: 500; margin-left: 8px;">(${r.impressions} tayangan &bull; ${r.clicks} klik)</span>
+                        </td>
+                        <td style="padding: 11px 14px; text-align: center;">${buildPageBadgeHtml(r.page)}</td>
+                        <td style="padding: 11px 14px; text-align: center;">
+                            <span style="font-size:14.5px; font-weight:900; color:#F8FAFC;">#${r.rank}</span>
+                            <span style="font-size:11px; color:#94A3B8; margin-left:4px;">(${r.position})</span>
+                        </td>
+                    </tr>
+                `).join('');
+                return;
+            }
+
+            // Tab Keyword Sasaran Kita
+            const kws = gscState.keywords || [];
+            const rowMap = {};
+            (gscState.target_rows || []).forEach(r => { rowMap[(r.keyword || '').toLowerCase()] = r; });
 
             if (kws.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; padding:24px; color:#94A3B8;">Belum ada keyword pantauan. Tambahkan keyword di atas.</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; padding:24px; color:#94A3B8;">Belum ada keyword sasaran.</td></tr>';
                 return;
             }
 
             tbody.innerHTML = kws.map((kw, idx) => {
-                const key = kw.toLowerCase();
-                const r = results[key] || null;
-                const isScanning = (scanningKw && scanningKw.toLowerCase() === key);
+                const r = rowMap[kw.toLowerCase()] || null;
+                const pageHtml = r ? buildPageBadgeHtml(r.page) : '<span style="color:#64748B;">Belum ditarik</span>';
+                let rankHtml = '<span style="color:#64748B;">-</span>';
+                let extraNote = '';
 
-                let pageBadge = '<span style="color:#64748B;">Belum dicek</span>';
-                let rankBadge = '<span style="color:#64748B;">-</span>';
-
-                if (isScanning) {
-                    pageBadge = '<span style="color:#38BDF8; font-weight:700;">⏳ Memindai...</span>';
-                    rankBadge = '<span style="color:#38BDF8;">...</span>';
-                } else if (r) {
-                    const pNum = parseInt(r.page, 10);
-                    const rNum = parseInt(r.rank, 10);
-
-                    if (!isNaN(pNum)) {
-                        let bg = '#334155', fg = '#E2E8F0';
-                        if (pNum === 1) { bg = '#14532D'; fg = '#4ADE80'; }
-                        else if (pNum <= 3) { bg = '#1E3A8A'; fg = '#93C5FD'; }
-                        else if (pNum <= 6) { bg = '#78350F'; fg = '#FDE047'; }
-                        else { bg = '#7F1D1D'; fg = '#FCA5A5'; }
-                        pageBadge = `<span style="background:${bg}; color:${fg}; padding:4px 12px; border-radius:999px; font-weight:800; font-size:12px;">Halaman ${pNum}</span>`;
+                if (r && r.found) {
+                    rankHtml = `<span style="font-size:14.5px; font-weight:900; color:#F8FAFC;">#${r.rank}</span> <span style="font-size:11px; color:#94A3B8;">(${r.position})</span>`;
+                    if (r.match_type === 'related' && r.matched_query) {
+                        extraNote = `<div style="font-size:11px; color:#94A3B8; font-weight:500; margin-top:2px;">Kueri GSC terkait: "${escHtml(r.matched_query)}" (${r.impressions} tayangan)</div>`;
                     } else {
-                        pageBadge = `<span style="background:#334155; color:#CBD5E1; padding:4px 12px; border-radius:999px; font-weight:700; font-size:12px;">${escHtml(r.page)}</span>`;
+                        extraNote = `<div style="font-size:11px; color:#64748B; font-weight:500; margin-top:2px;">${r.impressions} tayangan &bull; ${r.clicks} klik</div>`;
                     }
-
-                    let deltaHtml = '';
-                    if (typeof r.delta === 'number' && r.delta !== 0) {
-                        if (r.delta > 0) deltaHtml = `<span style="color:#4ADE80; font-size:11px; font-weight:800; margin-left:6px;" title="Naik ${r.delta} peringkat">▲ +${r.delta}</span>`;
-                        else deltaHtml = `<span style="color:#F87171; font-size:11px; font-weight:800; margin-left:6px;" title="Turun ${Math.abs(r.delta)} peringkat">▼ ${r.delta}</span>`;
-                    }
-
-                    rankBadge = !isNaN(rNum)
-                        ? `<span style="font-size:14.5px; font-weight:900; color:#F8FAFC;">#${rNum}</span>${deltaHtml}`
-                        : `<span style="color:#94A3B8; font-weight:700;">${escHtml(r.rank)}</span>`;
                 }
 
                 return `
-                    <tr style="border-bottom: 1px solid #1E293B; cursor: pointer; transition: background 0.15s;" onclick="checkSingleSerpRow(${idx})" title="Klik baris ini untuk cek ulang posisi keyword ini" onmouseover="this.style.background='#1E293B77'" onmouseout="this.style.background='transparent'">
+                    <tr style="border-bottom: 1px solid #1E293B;" onmouseover="this.style.background='#1E293B55'" onmouseout="this.style.background='transparent'">
                         <td style="padding: 12px 14px; text-align: center; color: #94A3B8; font-weight: 700;">${idx + 1}</td>
                         <td style="padding: 12px 14px; color: #F8FAFC; font-weight: 700;">
-                            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
-                                <span>${escHtml(kw)}</span>
-                                <button type="button" onclick="event.stopPropagation(); removeTrackedKeyword(${idx})" title="Hapus keyword" style="background:transparent; color:#64748B; border:none; font-size:12px; cursor:pointer; padding:2px 6px;">✕</button>
+                            <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:8px;">
+                                <div>${escHtml(kw)}${extraNote}</div>
+                                <button type="button" onclick="removeTrackedKeyword(${idx})" title="Hapus keyword" style="background:transparent; color:#64748B; border:none; font-size:12px; cursor:pointer; padding:2px 6px;">✕</button>
                             </div>
                         </td>
-                        <td style="padding: 12px 14px; text-align: center;">${pageBadge}</td>
-                        <td style="padding: 12px 14px; text-align: center;">${rankBadge}</td>
+                        <td style="padding: 12px 14px; text-align: center;">${pageHtml}</td>
+                        <td style="padding: 12px 14px; text-align: center;">${rankHtml}</td>
                     </tr>
                 `;
             }).join('');
         }
 
-        async function saveSerperKey() {
-            const input = document.getElementById('serperApiKeyInput');
-            const btn = document.getElementById('btnSaveSerperKey');
-            const key = (input.value || '').trim();
-            if (!key) {
-                alert('Silakan tempel API Key dari https://serper.dev/api-keys terlebih dahulu!');
+        async function saveGscCredentials() {
+            const ta = document.getElementById('gscJsonTextarea');
+            const btn = document.getElementById('btnSaveGscCreds');
+            const raw = (ta.value || '').trim();
+            if (!raw) {
+                alert('Silakan pilih file .json atau tempel isi Service Account JSON dari Google Cloud terlebih dahulu.');
                 return;
             }
             btn.disabled = true;
-            btn.innerText = '⏳ Memvalidasi...';
+            btn.innerText = '⏳ Menghubungkan ke Google...';
             try {
-                const res = await fetch('/api/serp_checker.php?action=save_api_key', {
+                const res = await fetch('/api/gsc_tracker.php?action=save_credentials', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ api_key: key })
+                    body: JSON.stringify({ service_account_json: raw })
                 });
                 const data = await res.json();
                 if (data.success) {
-                    input.value = '';
+                    ta.value = '';
                     alert('✅ ' + data.message);
-                    await loadSerpTrackerDashboard();
+                    await loadGscDashboard();
+                    await syncGscNow();
                 } else {
-                    alert('❌ ' + (data.message || 'Gagal menyimpan API Key.'));
+                    alert('⚠️ ' + (data.message || 'Gagal menghubungkan ke Google Search Console.'));
                 }
             } catch (err) {
-                alert('❌ Error jaringan: ' + err.message);
+                alert('❌ Gagal menghubungi server: ' + err.message);
             } finally {
                 btn.disabled = false;
-                btn.innerText = '💾 Simpan Key';
+                btn.innerText = '💾 Simpan & Tes Koneksi GSC';
+            }
+        }
+
+        async function syncGscNow() {
+            const btn = document.getElementById('btnSyncGsc');
+            const days = document.getElementById('gscDaysSelect')?.value || 28;
+            const orig = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<span>⏳</span><span>Menarik Data Google...</span>';
+
+            try {
+                const res = await fetch(`/api/gsc_tracker.php?action=sync&days=${encodeURIComponent(days)}&_t=${Date.now()}`);
+                const data = await res.json();
+                if (data.success) {
+                    gscState.target_rows = data.target_rows || [];
+                    gscState.all_gsc_rows = data.all_gsc_rows || [];
+                    const cntEl = document.getElementById('allGscKwCount');
+                    if (cntEl) cntEl.innerText = data.total_gsc_kws || 0;
+                    const sub = document.getElementById('gscMetaSub');
+                    if (sub) {
+                        sub.innerHTML = `Data resmi Google Search Console &bull; Periode <b>${escHtml(data.period)}</b> &bull; Terakhir tarik: <b>${escHtml(data.last_sync)}</b>`;
+                    }
+                    renderGscTable();
+                } else {
+                    if (data.need_setup) toggleGscSetup(true);
+                    alert('⚠️ ' + (data.message || 'Gagal menarik data GSC.'));
+                }
+            } catch (err) {
+                alert('❌ Gagal menghubungi server: ' + err.message);
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = orig;
             }
         }
 
@@ -965,111 +1079,47 @@
             const input = document.getElementById('newSerpKeywordInput');
             const kw = (input.value || '').trim();
             if (!kw) return;
-
-            const list = [...(serpDashboardState.keywords || [])];
+            const list = [...(gscState.keywords || [])];
             if (!list.some(k => k.toLowerCase() === kw.toLowerCase())) {
                 list.push(kw);
-                const res = await fetch('/api/serp_checker.php?action=save_keywords', {
+                const res = await fetch('/api/gsc_tracker.php?action=save_keywords', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ keywords: list })
                 });
                 const data = await res.json();
                 if (data.success) {
-                    serpDashboardState.keywords = data.keywords;
+                    gscState.keywords = data.keywords;
                     input.value = '';
-                    renderSerpTrackerTable();
+                    renderGscTable();
+                    if (gscState.connected) syncGscNow();
                 }
             } else {
-                alert('Keyword tersebut sudah ada di dalam tabel pantauan.');
+                alert('Keyword tersebut sudah ada di tabel.');
             }
         }
 
         async function removeTrackedKeyword(idx) {
-            const list = [...(serpDashboardState.keywords || [])];
+            const list = [...(gscState.keywords || [])];
             const removed = list[idx];
             if (!confirm(`Hapus keyword "${removed}" dari tabel pantauan?`)) return;
             list.splice(idx, 1);
-            const res = await fetch('/api/serp_checker.php?action=save_keywords', {
+            const res = await fetch('/api/gsc_tracker.php?action=save_keywords', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ keywords: list })
             });
             const data = await res.json();
             if (data.success) {
-                serpDashboardState.keywords = data.keywords;
-                renderSerpTrackerTable();
+                gscState.keywords = data.keywords;
+                renderGscTable();
             }
-        }
-
-        async function checkSingleSerpRow(idx) {
-            const kw = (serpDashboardState.keywords || [])[idx];
-            if (!kw) return;
-            renderSerpTrackerTable(kw);
-
-            try {
-                const res = await fetch(`/api/serp_checker.php?action=check&keyword=${encodeURIComponent(kw)}`);
-                const data = await res.json();
-                if (data.success) {
-                    serpDashboardState.results[kw.toLowerCase()] = data;
-                    renderSerpTrackerTable();
-                    const box = document.getElementById('serpResultBox');
-                    const riko = document.getElementById('serpResRiko');
-                    if (box && riko) {
-                        box.style.display = 'block';
-                        riko.innerHTML = `<b>🤖 Analisa Bung Riko (${escHtml(kw)}):</b> ${escHtml(data.riko_analysis)}`;
-                    }
-                } else {
-                    renderSerpTrackerTable();
-                    alert('⚠️ ' + (data.message || 'Gagal mengecek posisi Google.'));
-                }
-            } catch (err) {
-                renderSerpTrackerTable();
-                alert('❌ Gagal menghubungi server: ' + err.message);
-            }
-        }
-
-        async function checkAllTrackedKeywords() {
-            const kws = serpDashboardState.keywords || [];
-            if (kws.length === 0) return;
-
-            if (!serpDashboardState.has_api_key) {
-                alert('API Key Serper.dev belum diisi! Silakan ambil API Key gratis di https://serper.dev/api-keys lalu tempel & klik Simpan Key di atas.');
-                document.getElementById('serperApiKeyInput')?.focus();
-                return;
-            }
-
-            const btn = document.getElementById('btnCheckAllSerp');
-            const origHtml = btn.innerHTML;
-            btn.disabled = true;
-
-            for (let i = 0; i < kws.length; i++) {
-                const kw = kws[i];
-                btn.innerHTML = `<span>⏳</span><span>Memindai ${i + 1}/${kws.length}: ${escHtml(kw)}...</span>`;
-                renderSerpTrackerTable(kw);
-                try {
-                    const res = await fetch(`/api/serp_checker.php?action=check&keyword=${encodeURIComponent(kw)}`);
-                    const data = await res.json();
-                    if (data.success) {
-                        serpDashboardState.results[kw.toLowerCase()] = data;
-                    } else if (data.need_api_key) {
-                        alert('⚠️ ' + data.message);
-                        break;
-                    }
-                } catch (e) {
-                    console.error('Error cek ' + kw, e);
-                }
-                renderSerpTrackerTable();
-            }
-
-            btn.disabled = false;
-            btn.innerHTML = origHtml;
         }
 
         // Auto-load on page ready & interval 60 detik
         window.addEventListener('load', () => {
             loadVisitorStatsAndAnalysis();
-            loadSerpTrackerDashboard();
+            loadGscDashboard();
         });
         setInterval(loadVisitorStatsAndAnalysis, 60000);
     </script>

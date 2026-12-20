@@ -39,5 +39,8 @@ jobs:
             scripts/**
             ai_crew/**
             data/ai_server_config.json
+            data/gsc_service_account.json
+            data/gsc_cache.json
+            data/serp_tracker.json
             data/hasna_prompt_training.txt
             data/*.log
