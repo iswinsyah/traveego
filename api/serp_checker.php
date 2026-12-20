@@ -64,75 +64,98 @@ function saveTrackerData(string $trackerFile, array $data): bool {
 }
 
 /**
- * Cek posisi Google menggunakan Serper.dev API (akurat 100%, tanpa CAPTCHA, hingga 100 hasil / 10 halaman)
+ * Cek posisi Google menggunakan Serper.dev API per halaman (Page 1 s.d. 10)
+ * CATATAN PENTING: Sejak Google menghapus parameter num=100, Serper.dev harus dipanggil
+ * per halaman (page=1, 2, 3, ..., 10) dan langsung berhenti begitu domain ditemukan (hemat kuota & 100% akurat).
  */
-function checkRankViaSerper(string $keyword, string $apiKey, string $targetDomain = 'dropoff.id'): array {
+function checkRankViaSerper(string $keyword, string $apiKey, string $targetDomain = 'dropoff.id', int $maxPages = 10): array {
     $endpoint = 'https://google.serper.dev/search';
-    $payload = json_encode([
-        'q'   => $keyword,
-        'gl'  => 'id',
-        'hl'  => 'id',
-        'num' => 100
-    ]);
-
-    $ch = curl_init($endpoint);
-    curl_setopt_array($ch, [
-        CURLOPT_RETURNTRANSFER => true,
-        CURLOPT_POST           => true,
-        CURLOPT_POSTFIELDS     => $payload,
-        CURLOPT_TIMEOUT        => 20,
-        CURLOPT_SSL_VERIFYPEER => false,
-        CURLOPT_HTTPHEADER     => [
-            'X-API-KEY: ' . $apiKey,
-            'Content-Type: application/json'
-        ]
-    ]);
-
-    $raw = curl_exec($ch);
-    $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    $curlErr = curl_error($ch);
-    curl_close($ch);
-
-    if ($curlErr || !$raw) {
-        return [
-            'error' => true,
-            'message' => 'Gagal terhubung ke server Serper.dev: ' . ($curlErr ?: 'Respon kosong')
-        ];
-    }
-
-    $json = json_decode($raw, true);
-    if ($httpCode !== 200 || !is_array($json)) {
-        $errMsg = $json['message'] ?? "HTTP {$httpCode} dari Serper.dev. Pastikan API Key valid dan kuota masih tersedia.";
-        return [
-            'error' => true,
-            'message' => $errMsg
-        ];
-    }
-
-    $organic = $json['organic'] ?? [];
-    $totalChecked = count($organic);
+    $totalChecked = 0;
+    $pagesScanned = 0;
     $found = null;
 
-    foreach ($organic as $idx => $item) {
-        $link = $item['link'] ?? '';
-        if (stripos($link, $targetDomain) !== false || stripos($link, 'traveego') !== false) {
-            $pos = isset($item['position']) && is_numeric($item['position']) ? intval($item['position']) : ($idx + 1);
-            $page = (int)ceil($pos / 10);
-            $found = [
-                'error'             => false,
-                'found'             => true,
-                'rank'              => $pos,
-                'page'              => $page,
-                'url'               => $link,
-                'title'             => $item['title'] ?? "Dropoff.id - {$keyword}",
-                'snippet'           => $item['snippet'] ?? '',
-                'domain'            => $targetDomain,
-                'is_page_one'       => ($page === 1),
-                'total_checked'     => $totalChecked,
-                'source'            => 'serper.dev',
-                'google_search_url' => 'https://www.google.com/search?q=' . urlencode($keyword) . '&gl=id&hl=id'
-            ];
+    for ($page = 1; $page <= $maxPages; $page++) {
+        $payloadArr = [
+            'q'        => $keyword,
+            'gl'       => 'id',
+            'hl'       => 'id',
+            'location' => 'Jakarta, Indonesia'
+        ];
+        if ($page > 1) {
+            $payloadArr['page'] = $page;
+        }
+        $payload = json_encode($payloadArr);
+
+        $ch = curl_init($endpoint);
+        curl_setopt_array($ch, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_POST           => true,
+            CURLOPT_POSTFIELDS     => $payload,
+            CURLOPT_TIMEOUT        => 15,
+            CURLOPT_SSL_VERIFYPEER => false,
+            CURLOPT_HTTPHEADER     => [
+                'X-API-KEY: ' . $apiKey,
+                'Content-Type: application/json'
+            ]
+        ]);
+
+        $raw = curl_exec($ch);
+        $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        $curlErr = curl_error($ch);
+        curl_close($ch);
+
+        if ($curlErr || !$raw) {
+            if ($page === 1) {
+                return [
+                    'error' => true,
+                    'message' => 'Gagal terhubung ke server Serper.dev: ' . ($curlErr ?: 'Respon kosong')
+                ];
+            }
             break;
+        }
+
+        $json = json_decode($raw, true);
+        if ($httpCode !== 200 || !is_array($json)) {
+            if ($page === 1) {
+                $errMsg = $json['message'] ?? "HTTP {$httpCode} dari Serper.dev. Pastikan API Key valid dan kuota masih tersedia.";
+                return [
+                    'error' => true,
+                    'message' => $errMsg
+                ];
+            }
+            break;
+        }
+
+        $pagesScanned++;
+        $organic = $json['organic'] ?? [];
+        if (empty($organic)) {
+            break;
+        }
+
+        foreach ($organic as $idx => $item) {
+            $totalChecked++;
+            $link = (string)($item['link'] ?? '');
+            if (stripos($link, $targetDomain) !== false || stripos($link, 'traveego') !== false) {
+                $posInPage = isset($item['position']) && is_numeric($item['position']) ? intval($item['position']) : ($idx + 1);
+                $globalRank = (($page - 1) * 10) + $posInPage;
+                $found = [
+                    'error'             => false,
+                    'found'             => true,
+                    'rank'              => $globalRank,
+                    'rank_in_page'      => $posInPage,
+                    'page'              => $page,
+                    'url'               => $link,
+                    'title'             => $item['title'] ?? "Dropoff.id - {$keyword}",
+                    'snippet'           => $item['snippet'] ?? '',
+                    'domain'            => $targetDomain,
+                    'is_page_one'       => ($page === 1),
+                    'total_checked'     => $totalChecked,
+                    'pages_scanned'     => $pagesScanned,
+                    'source'            => 'serper.dev',
+                    'google_search_url' => 'https://www.google.com/search?q=' . urlencode($keyword) . '&gl=id&hl=id'
+                ];
+                break 2;
+            }
         }
     }
 
@@ -140,14 +163,15 @@ function checkRankViaSerper(string $keyword, string $apiKey, string $targetDomai
         $found = [
             'error'             => false,
             'found'             => false,
-            'rank'              => '> 100',
-            'page'              => '> 10',
+            'rank'              => '> ' . max(100, $totalChecked),
+            'page'              => '> ' . $maxPages,
             'url'               => '',
-            'title'             => 'Belum masuk 100 besar (Halaman 1–10) Google Indonesia',
+            'title'             => "Belum masuk {$maxPages} halaman pertama ({$totalChecked} hasil organik) Google Indonesia",
             'snippet'           => '',
             'domain'            => $targetDomain,
             'is_page_one'       => false,
             'total_checked'     => $totalChecked,
+            'pages_scanned'     => $pagesScanned,
             'source'            => 'serper.dev',
             'google_search_url' => 'https://www.google.com/search?q=' . urlencode($keyword) . '&gl=id&hl=id'
         ];
@@ -239,8 +263,8 @@ if (!defined('SERP_LIB_ONLY')) {
             sendJson(['success' => false, 'message' => 'API Key Serper.dev tidak boleh kosong.'], 400);
         }
 
-        // Validasi cepat ke Serper.dev dengan query ringan (num=10)
-        $test = checkRankViaSerper('dropoff.id', $apiKey, 'dropoff.id');
+        // Validasi cepat ke Serper.dev (hanya 1 halaman = 1 kredit)
+        $test = checkRankViaSerper('dropoff.id', $apiKey, 'dropoff.id', 1);
         if (!empty($test['error'])) {
             sendJson(['success' => false, 'message' => 'API Key ditolak Serper.dev: ' . $test['message']], 400);
         }
