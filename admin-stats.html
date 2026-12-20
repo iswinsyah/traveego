@@ -340,110 +340,82 @@
             </div>
         </div>
 
-        <!-- VISUALISASI GRAFIK INTERAKTIF (CHART.JS - 100% DATA REAL) -->
+        <!-- SEMUA INDIKATOR 1 SAMPAI 8 DALAM BENTUK GRAFIK INTERAKTIF (CHART.JS) -->
+        <!-- GRAFIK 1, 2, 3 & TREN 7 HARI -->
         <div class="grid-2col" style="margin-bottom: 20px;">
             <div class="section-card">
                 <div class="section-header">
-                    <div class="section-title"><span>📈</span><span>Grafik Tren Pengunjung &amp; Kunjungan (7 Hari)</span></div>
-                    <span style="font-size: 11px; background: #DBEAFE; color: #1E40AF; padding: 2px 8px; border-radius: 6px; font-weight: 700;">Real-Time</span>
+                    <div class="section-title"><span>📊</span><span>1, 2, 3. Grafik Pengunjung &amp; Kunjungan</span></div>
+                    <span style="font-size: 11px; background: #DBEAFE; color: #1E40AF; padding: 2px 8px; border-radius: 6px; font-weight: 700;">Ringkasan Real</span>
+                </div>
+                <div style="position: relative; height: 240px;">
+                    <canvas id="chartSummary123"></canvas>
+                </div>
+            </div>
+            <div class="section-card">
+                <div class="section-header">
+                    <div class="section-title"><span>📈</span><span>Tren Pengunjung &amp; Kunjungan (7 Hari Terakhir)</span></div>
+                    <span style="font-size: 11px; background: #DCFCE7; color: #166534; padding: 2px 8px; border-radius: 6px; font-weight: 700;">Harian</span>
                 </div>
                 <div style="position: relative; height: 240px;">
                     <canvas id="chartTrafficTrend"></canvas>
                 </div>
             </div>
-            <div class="section-card">
-                <div class="section-header">
-                    <div class="section-title"><span>📍</span><span>Grafik Kota / Lokasi Pengunjung Terbanyak</span></div>
-                    <span style="font-size: 11px; background: #DCFCE7; color: #166534; padding: 2px 8px; border-radius: 6px; font-weight: 700;">Geo-IP</span>
-                </div>
-                <div style="position: relative; height: 240px;">
-                    <canvas id="chartTopCities"></canvas>
-                </div>
-            </div>
         </div>
 
+        <!-- GRAFIK 4 & 5: MESIN PENCARI & OS -->
         <div class="grid-2col" style="margin-bottom: 20px;">
             <div class="section-card">
                 <div class="section-header">
-                    <div class="section-title"><span>🔍</span><span>Grafik Sumber Trafik &amp; Mesin Pencari</span></div>
-                    <span style="font-size: 11px; background: #EEF2FF; color: #4338CA; padding: 2px 8px; border-radius: 6px; font-weight: 700;">Proporsi</span>
+                    <div class="section-title"><span>🔍</span><span>4. Mesin Pencari Pengantar Pengunjung</span></div>
+                    <span style="font-size: 11px; background: #EEF2FF; color: #4338CA; padding: 2px 8px; border-radius: 6px; font-weight: 700;">Sumber Trafik</span>
                 </div>
-                <div style="position: relative; height: 220px;">
+                <div style="position: relative; height: 230px;">
                     <canvas id="chartSerpSources"></canvas>
                 </div>
             </div>
             <div class="section-card">
                 <div class="section-header">
-                    <div class="section-title"><span>💻</span><span>Grafik Sistem Operasi (OS) Pengunjung</span></div>
-                    <span style="font-size: 11px; background: #F3E8FF; color: #6B21A8; padding: 2px 8px; border-radius: 6px; font-weight: 700;">Perangkat</span>
+                    <div class="section-title"><span>💻</span><span>5. OS yang Dipakai Pengunjung</span></div>
+                    <span style="font-size: 11px; background: #F3E8FF; color: #6B21A8; padding: 2px 8px; border-radius: 6px; font-weight: 700;">Operating System</span>
                 </div>
-                <div style="position: relative; height: 220px;">
+                <div style="position: relative; height: 230px;">
                     <canvas id="chartOsShare"></canvas>
                 </div>
             </div>
         </div>
 
-        <!-- BAGIAN 4 & 5: MESIN PENCARI & SISTEM OPERASI (OS) -->
-        <div class="grid-2col">
-            <!-- 4. Mesin Pencari yang Mengantarkan Pengunjung -->
+        <!-- GRAFIK 6 & 7: TOP 10 KEYWORD & TOP 10 HALAMAN/ARTIKEL -->
+        <div class="grid-2col" style="margin-bottom: 20px;">
             <div class="section-card">
                 <div class="section-header">
-                    <div class="section-title">
-                        <span>🔍</span>
-                        <span>4. Mesin Pencari Pengantar Pengunjung</span>
-                    </div>
-                    <span style="font-size: 11px; background: #EEF2FF; color: #4338CA; padding: 2px 8px; border-radius: 6px; font-weight: 700;">Sumber Trafik</span>
+                    <div class="section-title"><span>🔑</span><span>6. 10 Urutan Keyword Terbanyak</span></div>
+                    <span style="font-size: 11px; background: #DBEAFE; color: #1E40AF; padding: 2px 8px; border-radius: 6px; font-weight: 700;">Top 10 Queries</span>
                 </div>
-                <div id="serpSourcesList" style="font-size: 12.5px; color: #334155;">Memuat mesin pencari...</div>
+                <div style="position: relative; height: 290px;">
+                    <canvas id="chartTopKeywords"></canvas>
+                </div>
             </div>
-
-            <!-- 5. OS Yang Dipakai Pengunjung -->
             <div class="section-card">
                 <div class="section-header">
-                    <div class="section-title">
-                        <span>💻</span>
-                        <span>5. OS yang Dipakai Pengunjung</span>
-                    </div>
-                    <span style="font-size: 11px; background: #F0FDF4; color: #166534; padding: 2px 8px; border-radius: 6px; font-weight: 700;">Operating System</span>
+                    <div class="section-title"><span>📑</span><span>7. 10 Halaman / Artikel Terbanyak Dikunjungi</span></div>
+                    <span style="font-size: 11px; background: #E0F2FE; color: #0369A1; padding: 2px 8px; border-radius: 6px; font-weight: 700;">Top 10 Pages</span>
                 </div>
-                <div id="osListContainer" style="font-size: 12.5px; color: #334155;">Memuat data OS &amp; browser...</div>
+                <div style="position: relative; height: 290px;">
+                    <canvas id="chartTopPages"></canvas>
+                </div>
             </div>
         </div>
 
-        <!-- BAGIAN 6: 10 URUTAN KEYWORD TERBANYAK YANG DIPAKAI PENGUNJUNG -->
-        <div class="section-card">
+        <!-- GRAFIK 8: LOKASI PENGUNJUNG (NEGARA, PROVINSI, KOTA/KABUPATEN) -->
+        <div class="section-card" style="margin-bottom: 20px;">
             <div class="section-header">
-                <div class="section-title">
-                    <span>🔑</span>
-                    <span>6. 10 Urutan Keyword Terbanyak yang Dipakai Pengunjung</span>
-                </div>
-                <span style="font-size: 11px; background: #DBEAFE; color: #1E40AF; padding: 2px 8px; border-radius: 6px; font-weight: 700;">Top 10 Search Queries</span>
-            </div>
-            <div id="topKeywordsList" style="font-size: 12.5px; color: #334155;">Memuat 10 keyword terbanyak...</div>
-        </div>
-
-        <!-- BAGIAN 7: 10 HALAMAN ATAU ARTIKEL TERBANYAK DIKUNJUNGI -->
-        <div class="section-card">
-            <div class="section-header">
-                <div class="section-title">
-                    <span>📑</span>
-                    <span>7. 10 Halaman atau Artikel Terbanyak Dikunjungi</span>
-                </div>
-                <span style="font-size: 11px; background: #E0F2FE; color: #0369A1; padding: 2px 8px; border-radius: 6px; font-weight: 700;">Top 10 Pages &amp; Articles</span>
-            </div>
-            <div id="topPagesList" style="font-size: 12.5px; color: #334155;">Memuat 10 halaman terpopuler...</div>
-        </div>
-
-        <!-- BAGIAN 8: LOKASI PENGUNJUNG (NEGARA, PROVINSI, KOTA ATAU KABUPATEN) -->
-        <div class="section-card">
-            <div class="section-header">
-                <div class="section-title">
-                    <span>📍</span>
-                    <span>8. Lokasi Pengunjung (Negara, Provinsi, Kota atau Kabupaten)</span>
-                </div>
+                <div class="section-title"><span>📍</span><span>8. Lokasi Pengunjung (Negara, Provinsi, Kota atau Kabupaten)</span></div>
                 <span style="font-size: 11px; background: #FEF3C7; color: #92400E; padding: 2px 8px; border-radius: 6px; font-weight: 700;">Top 10 Wilayah Tamu</span>
             </div>
-            <div id="topLocationsList" style="font-size: 12.5px; color: #334155;">Memuat sebaran lokasi pengunjung...</div>
+            <div style="position: relative; height: 280px;">
+                <canvas id="chartTopCities"></canvas>
+            </div>
         </div>
 
         <!-- TABEL PANTAU POSISI GOOGLE (GOOGLE SEARCH CONSOLE RESMI) -->
@@ -583,13 +555,47 @@
     </div>
 
     <script>
-        let statCharts = { trend: null, cities: null, serp: null, os: null };
+        let statCharts = { summary: null, trend: null, serp: null, os: null, keywords: null, pages: null, cities: null };
+
+        function trimLabel(str, maxLen = 34) {
+            const s = String(str || '').trim();
+            return s.length > maxLen ? s.substring(0, maxLen - 1) + '…' : s;
+        }
 
         function renderStatCharts(stats) {
             if (typeof Chart === 'undefined') return;
             const palette = ['#2563EB', '#16A34A', '#F59E0B', '#7C3AED', '#0EA5E9', '#EC4899', '#14B8A6', '#64748B'];
 
-            // 1. Grafik Tren 7 Hari (Line Area)
+            // 1, 2, 3. Grafik Ringkasan Pengunjung Hari Ini, Total Pengunjung, Kunjungan Hari Ini, Total Kunjungan
+            const sumCanvas = document.getElementById('chartSummary123');
+            if (sumCanvas) {
+                if (statCharts.summary) statCharts.summary.destroy();
+                statCharts.summary = new Chart(sumCanvas, {
+                    type: 'bar',
+                    data: {
+                        labels: ['1. Pengunjung Hari Ini', '2. Total Pengunjung', '3. Kunjungan Hari Ini', 'Total Kunjungan'],
+                        datasets: [{
+                            label: 'Jumlah',
+                            data: [
+                                Number(stats.visitors_today || 0),
+                                Number(stats.visitors_total || 0),
+                                Number(stats.pageviews_today || 0),
+                                Number(stats.pageviews_total || 0)
+                            ],
+                            backgroundColor: ['#2563EB', '#4F46E5', '#0284C7', '#7C3AED'],
+                            borderRadius: 8
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { display: false } },
+                        scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+                    }
+                });
+            }
+
+            // Grafik Tren 7 Hari (Line Area)
             const trendCanvas = document.getElementById('chartTrafficTrend');
             if (trendCanvas) {
                 const trend = stats.traffic_trend_7d || [];
@@ -637,39 +643,10 @@
                 });
             }
 
-            // 2. Grafik Kota / Lokasi Terbanyak (Horizontal Bar)
-            const cityCanvas = document.getElementById('chartTopCities');
-            if (cityCanvas) {
-                const locs = (stats.top_locations || stats.top_cities || []).slice(0, 8);
-                const labels = locs.length ? locs.map(l => l.city || l.name || 'Tidak Diketahui') : ['Belum ada data'];
-                const counts = locs.length ? locs.map(l => Number(l.count || 0)) : [0];
-
-                if (statCharts.cities) statCharts.cities.destroy();
-                statCharts.cities = new Chart(cityCanvas, {
-                    type: 'bar',
-                    data: {
-                        labels,
-                        datasets: [{
-                            label: 'Jumlah Kunjungan',
-                            data: counts,
-                            backgroundColor: '#2563EB',
-                            borderRadius: 6
-                        }]
-                    },
-                    options: {
-                        indexAxis: 'y',
-                        responsive: true,
-                        maintainAspectRatio: false,
-                        plugins: { legend: { display: false } },
-                        scales: { x: { beginAtZero: true, ticks: { precision: 0 } } }
-                    }
-                });
-            }
-
-            // 3. Grafik Mesin Pencari (Doughnut)
+            // 4. Grafik Mesin Pencari (Doughnut)
             const serpCanvas = document.getElementById('chartSerpSources');
             if (serpCanvas) {
-                const srcs = (stats.serp_sources || []).slice(0, 6);
+                const srcs = (stats.serp_sources || []).slice(0, 8);
                 const labels = srcs.length ? srcs.map(s => s.name || 'Langsung') : ['Belum ada data'];
                 const counts = srcs.length ? srcs.map(s => Number(s.count || 0)) : [1];
 
@@ -683,16 +660,16 @@
                     options: {
                         responsive: true,
                         maintainAspectRatio: false,
-                        cutout: '58%',
+                        cutout: '56%',
                         plugins: { legend: { position: 'right', labels: { font: { size: 11, weight: '600' }, boxWidth: 12 } } }
                     }
                 });
             }
 
-            // 4. Grafik Sistem Operasi / OS (Doughnut)
+            // 5. Grafik Sistem Operasi / OS (Doughnut)
             const osCanvas = document.getElementById('chartOsShare');
             if (osCanvas) {
-                const osList = (stats.operating_systems || []).slice(0, 6);
+                const osList = (stats.operating_systems || []).slice(0, 8);
                 const labels = osList.length ? osList.map(o => o.name || 'Lainnya') : ['Belum ada data'];
                 const counts = osList.length ? osList.map(o => Number(o.count || 0)) : [1];
 
@@ -706,8 +683,91 @@
                     options: {
                         responsive: true,
                         maintainAspectRatio: false,
-                        cutout: '58%',
+                        cutout: '56%',
                         plugins: { legend: { position: 'right', labels: { font: { size: 11, weight: '600' }, boxWidth: 12 } } }
+                    }
+                });
+            }
+
+            // 6. Grafik 10 Urutan Keyword Terbanyak (Horizontal Bar)
+            const kwCanvas = document.getElementById('chartTopKeywords');
+            if (kwCanvas) {
+                const kws = (stats.top_keywords || []).slice(0, 10);
+                const labels = kws.length ? kws.map(k => trimLabel(k.search_keyword || '-', 32)) : ['Belum ada data'];
+                const counts = kws.length ? kws.map(k => Number(k.total_hits || 0)) : [0];
+
+                if (statCharts.keywords) statCharts.keywords.destroy();
+                statCharts.keywords = new Chart(kwCanvas, {
+                    type: 'bar',
+                    data: {
+                        labels,
+                        datasets: [{ label: 'Jumlah Hits', data: counts, backgroundColor: '#2563EB', borderRadius: 6 }]
+                    },
+                    options: {
+                        indexAxis: 'y',
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { display: false } },
+                        scales: { x: { beginAtZero: true, ticks: { precision: 0 } }, y: { ticks: { font: { size: 11 } } } }
+                    }
+                });
+            }
+
+            // 7. Grafik 10 Halaman / Artikel Terbanyak Dikunjungi (Horizontal Bar)
+            const pageCanvas = document.getElementById('chartTopPages');
+            if (pageCanvas) {
+                const pages = (stats.top_pages || []).slice(0, 10);
+                const labels = pages.length ? pages.map(p => {
+                    let path = (p.page_url || '/').replace(/^https?:\/\/[^\/]+/i, '') || '/';
+                    return trimLabel(path, 34);
+                }) : ['Belum ada data'];
+                const counts = pages.length ? pages.map(p => Number(p.pageviews || 0)) : [0];
+
+                if (statCharts.pages) statCharts.pages.destroy();
+                statCharts.pages = new Chart(pageCanvas, {
+                    type: 'bar',
+                    data: {
+                        labels,
+                        datasets: [{ label: 'Tayangan Halaman', data: counts, backgroundColor: '#0284C7', borderRadius: 6 }]
+                    },
+                    options: {
+                        indexAxis: 'y',
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { display: false } },
+                        scales: { x: { beginAtZero: true, ticks: { precision: 0 } }, y: { ticks: { font: { size: 11 } } } }
+                    }
+                });
+            }
+
+            // 8. Grafik Lokasi Pengunjung: Negara, Provinsi, Kota/Kabupaten (Horizontal Bar)
+            const cityCanvas = document.getElementById('chartTopCities');
+            if (cityCanvas) {
+                const locs = (stats.top_locations || []).slice(0, 10);
+                const labels = locs.length ? locs.map(l => {
+                    const parts = [l.city, l.province, l.country].filter(Boolean);
+                    return trimLabel(parts.join(', ') || 'Tidak Diketahui', 42);
+                }) : ['Belum ada data'];
+                const counts = locs.length ? locs.map(l => Number(l.count || 0)) : [0];
+
+                if (statCharts.cities) statCharts.cities.destroy();
+                statCharts.cities = new Chart(cityCanvas, {
+                    type: 'bar',
+                    data: {
+                        labels,
+                        datasets: [{
+                            label: 'Jumlah Kunjungan',
+                            data: counts,
+                            backgroundColor: '#F59E0B',
+                            borderRadius: 6
+                        }]
+                    },
+                    options: {
+                        indexAxis: 'y',
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { display: false } },
+                        scales: { x: { beginAtZero: true, ticks: { precision: 0 } }, y: { ticks: { font: { size: 11.5 } } } }
                     }
                 });
             }
