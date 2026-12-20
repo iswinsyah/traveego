@@ -77,9 +77,10 @@ function checkRankViaSerper(string $keyword, string $apiKey, string $targetDomai
 
     for ($page = 1; $page <= $maxPages; $page++) {
         $payloadArr = [
-            'q'  => $keyword,
-            'gl' => 'id',
-            'hl' => 'id'
+            'q'        => $keyword,
+            'gl'       => 'id',
+            'hl'       => 'id',
+            'location' => 'Indonesia'
         ];
         if ($page > 1) {
             $payloadArr['page'] = $page;
