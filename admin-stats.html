@@ -911,7 +911,7 @@
                     badge.innerText = '🟢 GSC Terhubung' + (data.site_url ? ' (' + data.site_url + ')' : '');
                     if (emailInfo && data.client_email) emailInfo.innerText = 'Service Account aktif: ' + data.client_email;
                     if (sub && data.last_sync) {
-                        sub.innerHTML = `Data resmi Google Search Console &bull; Periode <b>${escHtml(data.period || '-')}</b> &bull; Terakhir tarik: <b>${escHtml(data.last_sync)}</b>`;
+                        sub.innerHTML = `Data resmi Google Search Console &bull; <b>Auto-Sync 1x Sehari Aktif</b> &bull; Periode <b>${escHtml(data.period || '-')}</b> &bull; Terakhir tarik: <b>${escHtml(data.last_sync)}</b>`;
                     }
                     toggleGscSetup(false);
                 } else {

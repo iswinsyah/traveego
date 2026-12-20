@@ -377,28 +377,149 @@ if ($action === 'oauth_callback') {
     exit;
 }
 
-// 1. STATUS & DATA CACHE TERAKHIR
+/**
+ * Jalankan sinkronisasi penuh ke Google Search Console dan simpan ke cache lokal
+ */
+function runGscSync(string $oauthFile, string $saFile, string $trackerFile, string $cacheFile, array $defaultKeywords, int $days = 28): array {
+    $tok = resolveGscAccessToken($oauthFile, $saFile);
+    if (!empty($tok['error'])) {
+        return ['success' => false, 'need_setup' => !empty($tok['need_setup']), 'message' => $tok['message']];
+    }
+
+    $site = detectGscSiteUrl($tok['access_token'], 'dropoff.id');
+    if (!empty($site['error'])) {
+        return ['success' => false, 'message' => $site['message']];
+    }
+
+    $gsc = fetchGscSearchAnalytics($tok['access_token'], $site['site_url'], $days);
+    if (!empty($gsc['error'])) {
+        return ['success' => false, 'message' => $gsc['message']];
+    }
+
+    $allRows = $gsc['rows'];
+    usort($allRows, function ($a, $b) {
+        if ($a['position'] == $b['position']) return $b['impressions'] - $a['impressions'];
+        return ($a['position'] < $b['position']) ? -1 : 1;
+    });
+
+    $gscMap = [];
+    foreach ($allRows as $row) {
+        $gscMap[strtolower($row['keyword'])] = $row;
+    }
+
+    $keywords = loadTrackedKeywords($trackerFile, $defaultKeywords);
+    $targetRows = [];
+    foreach ($keywords as $kw) {
+        $key = strtolower(trim($kw));
+        if (isset($gscMap[$key])) {
+            $m = $gscMap[$key];
+            $targetRows[] = [
+                'keyword'     => $kw,
+                'found'       => true,
+                'match_type'  => 'exact',
+                'page'        => $m['page'],
+                'rank'        => $m['rank'],
+                'position'    => $m['position'],
+                'clicks'      => $m['clicks'],
+                'impressions' => $m['impressions']
+            ];
+        } else {
+            $bestPartial = null;
+            foreach ($allRows as $row) {
+                if (stripos($row['keyword'], $key) !== false) {
+                    if (!$bestPartial || $row['position'] < $bestPartial['position']) {
+                        $bestPartial = $row;
+                    }
+                }
+            }
+            if ($bestPartial) {
+                $targetRows[] = [
+                    'keyword'         => $kw,
+                    'found'           => true,
+                    'match_type'      => 'related',
+                    'matched_query'   => $bestPartial['keyword'],
+                    'page'            => $bestPartial['page'],
+                    'rank'            => $bestPartial['rank'],
+                    'position'        => $bestPartial['position'],
+                    'clicks'          => $bestPartial['clicks'],
+                    'impressions'     => $bestPartial['impressions']
+                ];
+            } else {
+                $targetRows[] = [
+                    'keyword'     => $kw,
+                    'found'       => false,
+                    'match_type'  => 'none',
+                    'page'        => 'Belum ada tayangan',
+                    'rank'        => '-',
+                    'position'    => null,
+                    'clicks'      => 0,
+                    'impressions' => 0
+                ];
+            }
+        }
+    }
+
+    $syncedAtLabel = date('d M Y, H:i') . ' WIB';
+    $cachePayload = [
+        'site_url'        => $site['site_url'],
+        'days'            => $days,
+        'start_date'      => $gsc['start_date'],
+        'end_date'        => $gsc['end_date'],
+        'synced_at'       => date('Y-m-d H:i:s'),
+        'synced_at_label' => $syncedAtLabel,
+        'target_rows'     => $targetRows,
+        'all_gsc_rows'    => array_slice($allRows, 0, 100)
+    ];
+    @file_put_contents($cacheFile, json_encode($cachePayload, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+
+    return [
+        'success'       => true,
+        'site_url'      => $site['site_url'],
+        'last_sync'     => $syncedAtLabel,
+        'period'        => $gsc['start_date'] . ' s.d. ' . $gsc['end_date'],
+        'target_rows'   => $targetRows,
+        'all_gsc_rows'  => array_slice($allRows, 0, 100),
+        'total_gsc_kws' => count($allRows)
+    ];
+}
+
+// 1. STATUS & DATA CACHE TERAKHIR (AUTO-SYNC OTOMATIS 1X SEHARI)
 if ($action === 'status') {
     $oa = loadGscOAuth($oauthFile);
     $sa = loadGscServiceAccount($saFile);
     $isConnected = (($oa && !empty($oa['refresh_token'])) || $sa !== null);
     $cache = file_exists($cacheFile) ? (json_decode(@file_get_contents($cacheFile), true) ?: null) : null;
+
+    // Auto-sync otomatis 1x sehari jika sudah terhubung dan belum sinkronisasi hari ini
+    $todayStr = date('Y-m-d');
+    $lastSyncDate = !empty($cache['synced_at']) ? substr((string)$cache['synced_at'], 0, 10) : '';
+    $autoSyncedNow = false;
+    if ($isConnected && $lastSyncDate !== $todayStr) {
+        $syncRes = runGscSync($oauthFile, $saFile, $trackerFile, $cacheFile, $defaultKeywords, 28);
+        if (!empty($syncRes['success'])) {
+            $cache = file_exists($cacheFile) ? (json_decode(@file_get_contents($cacheFile), true) ?: null) : null;
+            $autoSyncedNow = true;
+        }
+    }
+
     $keywords = loadTrackedKeywords($trackerFile, $defaultKeywords);
 
     sendJson([
-        'success'        => true,
-        'connected'      => $isConnected,
-        'auth_mode'      => ($oa && !empty($oa['refresh_token'])) ? 'oauth' : ($sa ? 'service_account' : 'none'),
-        'has_oauth_id'   => ($oa && !empty($oa['client_id'])),
-        'client_id'      => $oa['client_id'] ?? '',
-        'client_email'   => $sa['client_email'] ?? '',
-        'site_url'       => $cache['site_url'] ?? '',
-        'keywords'       => $keywords,
-        'last_sync'      => $cache['synced_at_label'] ?? null,
-        'period'         => $cache ? ($cache['start_date'] . ' s.d. ' . $cache['end_date']) : null,
-        'target_rows'    => $cache['target_rows'] ?? [],
-        'all_gsc_rows'   => $cache['all_gsc_rows'] ?? [],
-        'total_gsc_kws'  => count($cache['all_gsc_rows'] ?? [])
+        'success'         => true,
+        'connected'       => $isConnected,
+        'auto_sync_daily' => true,
+        'auto_synced_now' => $autoSyncedNow,
+        'auth_mode'       => ($oa && !empty($oa['refresh_token'])) ? 'oauth' : ($sa ? 'service_account' : 'none'),
+        'has_oauth_id'    => ($oa && !empty($oa['client_id'])),
+        'client_id'       => $oa['client_id'] ?? '',
+        'client_email'    => $sa['client_email'] ?? '',
+        'site_url'        => $cache['site_url'] ?? '',
+        'keywords'        => $keywords,
+        'last_sync'       => $cache['synced_at_label'] ?? null,
+        'period'          => $cache ? ($cache['start_date'] . ' s.d. ' . $cache['end_date']) : null,
+        'target_rows'     => $cache['target_rows'] ?? [],
+        'all_gsc_rows'    => $cache['all_gsc_rows'] ?? [],
+        'total_gsc_kws'   => count($cache['all_gsc_rows'] ?? [])
     ]);
 }
 
