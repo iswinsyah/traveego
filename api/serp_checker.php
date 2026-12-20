@@ -72,14 +72,14 @@ function checkRankViaSerper(string $keyword, string $apiKey, string $targetDomai
     $endpoint = 'https://google.serper.dev/search';
     $totalChecked = 0;
     $pagesScanned = 0;
+    $page1Sample = [];
     $found = null;
 
     for ($page = 1; $page <= $maxPages; $page++) {
         $payloadArr = [
-            'q'        => $keyword,
-            'gl'       => 'id',
-            'hl'       => 'id',
-            'location' => 'Jakarta, Indonesia'
+            'q'  => $keyword,
+            'gl' => 'id',
+            'hl' => 'id'
         ];
         if ($page > 1) {
             $payloadArr['page'] = $page;
@@ -135,7 +135,11 @@ function checkRankViaSerper(string $keyword, string $apiKey, string $targetDomai
         foreach ($organic as $idx => $item) {
             $totalChecked++;
             $link = (string)($item['link'] ?? '');
-            if (stripos($link, $targetDomain) !== false || stripos($link, 'traveego') !== false) {
+            if ($page === 1 && count($page1Sample) < 5) {
+                $host = parse_url($link, PHP_URL_HOST) ?: $link;
+                $page1Sample[] = $host;
+            }
+            if (stripos($link, $targetDomain) !== false) {
                 $posInPage = isset($item['position']) && is_numeric($item['position']) ? intval($item['position']) : ($idx + 1);
                 $globalRank = (($page - 1) * 10) + $posInPage;
                 $found = [
@@ -151,6 +155,7 @@ function checkRankViaSerper(string $keyword, string $apiKey, string $targetDomai
                     'is_page_one'       => ($page === 1),
                     'total_checked'     => $totalChecked,
                     'pages_scanned'     => $pagesScanned,
+                    'page1_sample'      => $page1Sample,
                     'source'            => 'serper.dev',
                     'google_search_url' => 'https://www.google.com/search?q=' . urlencode($keyword) . '&gl=id&hl=id'
                 ];
@@ -172,6 +177,7 @@ function checkRankViaSerper(string $keyword, string $apiKey, string $targetDomai
             'is_page_one'       => false,
             'total_checked'     => $totalChecked,
             'pages_scanned'     => $pagesScanned,
+            'page1_sample'      => $page1Sample,
             'source'            => 'serper.dev',
             'google_search_url' => 'https://www.google.com/search?q=' . urlencode($keyword) . '&gl=id&hl=id'
         ];
@@ -357,6 +363,9 @@ if (!defined('SERP_LIB_ONLY')) {
             'url'               => $result['url'],
             'title'             => $result['title'],
             'is_page_one'       => $result['is_page_one'],
+            'total_checked'     => $result['total_checked'] ?? 0,
+            'pages_scanned'     => $result['pages_scanned'] ?? 0,
+            'page1_sample'      => $result['page1_sample'] ?? [],
             'source'            => 'serper.dev',
             'google_search_url' => $result['google_search_url'],
             'riko_analysis'     => $rikoAnalysis,
