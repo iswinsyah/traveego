@@ -297,14 +297,14 @@ $rawInput = file_get_contents('php://input');
 $jsonBody = $rawInput ? (json_decode($rawInput, true) ?: []) : [];
 $action = $_GET['action'] ?? $_POST['action'] ?? ($jsonBody['action'] ?? 'status');
 
-// 0a. SIMPAN OAUTH CLIENT ID & SECRET, LALU KEMBALIKAN LINK LOGIN GOOGLE
+// 0a. SIMPAN OAUTH CLIENT ID & SECRET (ATAU AMBIL AUTH URL YANG SUDAH TERSIMPAN)
 if ($action === 'save_oauth_client') {
-    $clientId = trim((string)($jsonBody['client_id'] ?? $_POST['client_id'] ?? ''));
-    $clientSecret = trim((string)($jsonBody['client_secret'] ?? $_POST['client_secret'] ?? ''));
+    $oa = loadGscOAuth($oauthFile) ?: [];
+    $clientId = trim((string)($jsonBody['client_id'] ?? $_POST['client_id'] ?? ($oa['client_id'] ?? '')));
+    $clientSecret = trim((string)($jsonBody['client_secret'] ?? $_POST['client_secret'] ?? ($oa['client_secret'] ?? '')));
     if ($clientId === '' || $clientSecret === '') {
         sendJson(['success' => false, 'message' => 'Client ID dan Client Secret wajib diisi.'], 400);
     }
-    $oa = loadGscOAuth($oauthFile) ?: [];
     $oa['client_id'] = $clientId;
     $oa['client_secret'] = $clientSecret;
     saveGscOAuth($oauthFile, $oa);

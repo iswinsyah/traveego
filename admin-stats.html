@@ -440,8 +440,8 @@
                     <code style="background:#020617; color:#38BDF8; padding:3px 8px; border-radius:5px; user-select:all;">https://dropoff.id/api/gsc_tracker.php?action=oauth_callback</code>
                 </div>
                 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-bottom: 10px;">
-                    <input type="text" id="gscOAuthClientId" placeholder="Tempel Client ID (contoh: 123456-xxx.apps.googleusercontent.com)" style="height: 38px; border-radius: 8px; border: 1px solid #475569; background: #020617; color: #F8FAFC; padding: 0 12px; font-size: 12.5px; outline: none;">
-                    <input type="password" id="gscOAuthClientSecret" placeholder="Tempel Client Secret (contoh: GOCSPX-...)" style="height: 38px; border-radius: 8px; border: 1px solid #475569; background: #020617; color: #F8FAFC; padding: 0 12px; font-size: 12.5px; outline: none;">
+                    <input type="text" id="gscOAuthClientId" autocomplete="off" placeholder="Tempel Client ID (contoh: 123456-xxx.apps.googleusercontent.com)" style="height: 38px; border-radius: 8px; border: 1px solid #475569; background: #020617; color: #F8FAFC; padding: 0 12px; font-size: 12.5px; outline: none;">
+                    <input type="text" id="gscOAuthClientSecret" autocomplete="off" placeholder="Tempel Client Secret (contoh: GOCSPX-...)" style="height: 38px; border-radius: 8px; border: 1px solid #475569; background: #020617; color: #F8FAFC; padding: 0 12px; font-size: 12.5px; outline: none;">
                 </div>
                 <button type="button" onclick="startGscOAuthLogin()" id="btnStartGscOAuth" style="height: 38px; padding: 0 18px; background: #2563EB; color: #FFF; border: none; border-radius: 8px; font-weight: 800; font-size: 12.5px; cursor: pointer;">
                     🔐 Simpan &amp; Login dengan Akun Google
@@ -1117,13 +1117,9 @@
         async function startGscOAuthLogin() {
             const cid = (document.getElementById('gscOAuthClientId')?.value || '').trim();
             const csec = (document.getElementById('gscOAuthClientSecret')?.value || '').trim();
-            if (!cid || !csec) {
-                alert('Silakan isi Client ID dan Client Secret terlebih dahulu.');
-                return;
-            }
             const btn = document.getElementById('btnStartGscOAuth');
             btn.disabled = true;
-            btn.innerText = '⏳ Mengarahkan ke Login Google...';
+            btn.innerText = '⏳ Membuka Login Google...';
             try {
                 const res = await fetch('/api/gsc_tracker.php?action=save_oauth_client', {
                     method: 'POST',
@@ -1132,7 +1128,8 @@
                 });
                 const data = await res.json();
                 if (data.success && data.auth_url) {
-                    window.location.href = data.auth_url;
+                    // WAJIB window.top agar tidak terblokir 403 iframe oleh Google
+                    window.top.location.href = data.auth_url;
                 } else {
                     alert('⚠️ ' + (data.message || 'Gagal menyiapkan login Google.'));
                     btn.disabled = false;
