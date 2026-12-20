@@ -445,23 +445,20 @@
                 </button>
             </div>
 
-            <!-- TABEL PANTAU POSISI GOOGLE -->
+            <!-- TABEL PANTAU POSISI GOOGLE (4 KOLOM UTAMA) -->
             <div style="overflow-x: auto; border-radius: 10px; border: 1px solid #334155; background: #0F172A;">
-                <table style="width: 100%; border-collapse: collapse; font-size: 12.5px; text-align: left;">
+                <table style="width: 100%; border-collapse: collapse; font-size: 13px; text-align: left;">
                     <thead>
-                        <tr style="background: #1E293B; color: #94A3B8; font-size: 11px; text-transform: uppercase; letter-spacing: 0.4px; border-bottom: 1px solid #334155;">
-                            <th style="padding: 11px 12px; width: 38px; text-align: center;">No</th>
-                            <th style="padding: 11px 12px;">Keyword Sasaran</th>
-                            <th style="padding: 11px 12px; text-align: center; width: 115px;">Halaman Google</th>
-                            <th style="padding: 11px 12px; text-align: center; width: 125px;">Ranking (#)</th>
-                            <th style="padding: 11px 12px;">URL Dropoff.id Terindeks</th>
-                            <th style="padding: 11px 12px; width: 135px;">Terakhir Dicek</th>
-                            <th style="padding: 11px 12px; text-align: center; width: 130px;">Aksi</th>
+                        <tr style="background: #1E293B; color: #94A3B8; font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.4px; border-bottom: 1px solid #334155;">
+                            <th style="padding: 12px 14px; width: 64px; text-align: center;">No</th>
+                            <th style="padding: 12px 14px;">Keyword Sasaran</th>
+                            <th style="padding: 12px 14px; text-align: center; width: 170px;">Posisi Halaman</th>
+                            <th style="padding: 12px 14px; text-align: center; width: 170px;">Posisi Ranking</th>
                         </tr>
                     </thead>
                     <tbody id="serpTrackerTableBody">
                         <tr>
-                            <td colspan="7" style="text-align: center; padding: 24px; color: #94A3B8;">Memuat daftar keyword pantauan Google...</td>
+                            <td colspan="4" style="text-align: center; padding: 24px; color: #94A3B8;">Memuat daftar keyword pantauan Google...</td>
                         </tr>
                     </tbody>
                 </table>
@@ -875,7 +872,7 @@
             const results = serpDashboardState.results || {};
 
             if (kws.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:24px; color:#94A3B8;">Belum ada keyword pantauan. Tambahkan keyword di atas.</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; padding:24px; color:#94A3B8;">Belum ada keyword pantauan. Tambahkan keyword di atas.</td></tr>';
                 return;
             }
 
@@ -886,8 +883,6 @@
 
                 let pageBadge = '<span style="color:#64748B;">Belum dicek</span>';
                 let rankBadge = '<span style="color:#64748B;">-</span>';
-                let urlCell = '<span style="color:#64748B;">-</span>';
-                let checkedAt = '<span style="color:#64748B;">-</span>';
 
                 if (isScanning) {
                     pageBadge = '<span style="color:#38BDF8; font-weight:700;">⏳ Memindai...</span>';
@@ -902,46 +897,33 @@
                         else if (pNum <= 3) { bg = '#1E3A8A'; fg = '#93C5FD'; }
                         else if (pNum <= 6) { bg = '#78350F'; fg = '#FDE047'; }
                         else { bg = '#7F1D1D'; fg = '#FCA5A5'; }
-                        pageBadge = `<span style="background:${bg}; color:${fg}; padding:4px 10px; border-radius:999px; font-weight:800; font-size:11.5px;">Hal. ${pNum}</span>`;
+                        pageBadge = `<span style="background:${bg}; color:${fg}; padding:4px 12px; border-radius:999px; font-weight:800; font-size:12px;">Halaman ${pNum}</span>`;
                     } else {
-                        pageBadge = `<span style="background:#334155; color:#CBD5E1; padding:4px 10px; border-radius:999px; font-weight:700; font-size:11.5px;">${escHtml(r.page)}</span>`;
+                        pageBadge = `<span style="background:#334155; color:#CBD5E1; padding:4px 12px; border-radius:999px; font-weight:700; font-size:12px;">${escHtml(r.page)}</span>`;
                     }
 
                     let deltaHtml = '';
                     if (typeof r.delta === 'number' && r.delta !== 0) {
-                        if (r.delta > 0) deltaHtml = `<span style="color:#4ADE80; font-size:11px; font-weight:800; margin-left:5px;" title="Naik ${r.delta} peringkat">▲ +${r.delta}</span>`;
-                        else deltaHtml = `<span style="color:#F87171; font-size:11px; font-weight:800; margin-left:5px;" title="Turun ${Math.abs(r.delta)} peringkat">▼ ${r.delta}</span>`;
+                        if (r.delta > 0) deltaHtml = `<span style="color:#4ADE80; font-size:11px; font-weight:800; margin-left:6px;" title="Naik ${r.delta} peringkat">▲ +${r.delta}</span>`;
+                        else deltaHtml = `<span style="color:#F87171; font-size:11px; font-weight:800; margin-left:6px;" title="Turun ${Math.abs(r.delta)} peringkat">▼ ${r.delta}</span>`;
                     }
 
                     rankBadge = !isNaN(rNum)
-                        ? `<span style="font-size:14px; font-weight:900; color:#F8FAFC;">#${rNum}</span>${deltaHtml}`
+                        ? `<span style="font-size:14.5px; font-weight:900; color:#F8FAFC;">#${rNum}</span>${deltaHtml}`
                         : `<span style="color:#94A3B8; font-weight:700;">${escHtml(r.rank)}</span>`;
-
-                    if (r.url) {
-                        const shortUrl = r.url.replace(/^https?:\/\/(www\.)?/, '');
-                        urlCell = `<a href="${escHtml(r.url)}" target="_blank" rel="noopener" style="color:#60A5FA; text-decoration:none; font-weight:600; word-break:break-all;">${escHtml(shortUrl)}</a>`;
-                    } else {
-                        urlCell = '<span style="color:#94A3B8; font-style:italic;">Belum masuk Top 100</span>';
-                    }
-
-                    checkedAt = `<span style="color:#CBD5E1; font-size:11.5px;">${escHtml(r.checked_at_label || r.checked_at || '-')}</span>`;
                 }
 
-                const googleUrl = 'https://www.google.com/search?q=' + encodeURIComponent(kw) + '&gl=id&hl=id';
-
                 return `
-                    <tr style="border-bottom: 1px solid #1E293B; transition: background 0.15s;" onmouseover="this.style.background='#1E293B55'" onmouseout="this.style.background='transparent'">
-                        <td style="padding: 11px 12px; text-align: center; color: #94A3B8; font-weight: 700;">${idx + 1}</td>
-                        <td style="padding: 11px 12px; color: #F8FAFC; font-weight: 700;">${escHtml(kw)}</td>
-                        <td style="padding: 11px 12px; text-align: center;">${pageBadge}</td>
-                        <td style="padding: 11px 12px; text-align: center;">${rankBadge}</td>
-                        <td style="padding: 11px 12px; max-width: 280px;">${urlCell}</td>
-                        <td style="padding: 11px 12px;">${checkedAt}</td>
-                        <td style="padding: 11px 12px; text-align: center; white-space: nowrap;">
-                            <button type="button" onclick="checkSingleSerpRow(${idx})" title="Cek posisi keyword ini via Serper.dev" style="background:#2563EB; color:#FFF; border:none; border-radius:6px; padding:5px 9px; font-size:11.5px; font-weight:700; cursor:pointer; margin-right:4px;">🔍 Cek</button>
-                            <a href="${googleUrl}" target="_blank" rel="noopener" title="Verifikasi langsung di Google" style="background:#334155; color:#E2E8F0; text-decoration:none; border-radius:6px; padding:5px 8px; font-size:11.5px; font-weight:700; margin-right:4px; display:inline-block;">↗</a>
-                            <button type="button" onclick="removeTrackedKeyword(${idx})" title="Hapus keyword dari tabel" style="background:transparent; color:#F87171; border:1px solid #7F1D1D; border-radius:6px; padding:4px 7px; font-size:11px; font-weight:700; cursor:pointer;">✕</button>
+                    <tr style="border-bottom: 1px solid #1E293B; cursor: pointer; transition: background 0.15s;" onclick="checkSingleSerpRow(${idx})" title="Klik baris ini untuk cek ulang posisi keyword ini" onmouseover="this.style.background='#1E293B77'" onmouseout="this.style.background='transparent'">
+                        <td style="padding: 12px 14px; text-align: center; color: #94A3B8; font-weight: 700;">${idx + 1}</td>
+                        <td style="padding: 12px 14px; color: #F8FAFC; font-weight: 700;">
+                            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+                                <span>${escHtml(kw)}</span>
+                                <button type="button" onclick="event.stopPropagation(); removeTrackedKeyword(${idx})" title="Hapus keyword" style="background:transparent; color:#64748B; border:none; font-size:12px; cursor:pointer; padding:2px 6px;">✕</button>
+                            </div>
                         </td>
+                        <td style="padding: 12px 14px; text-align: center;">${pageBadge}</td>
+                        <td style="padding: 12px 14px; text-align: center;">${rankBadge}</td>
                     </tr>
                 `;
             }).join('');
