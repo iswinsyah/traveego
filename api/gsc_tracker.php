@@ -14,6 +14,7 @@ $dataDir   = $baseDir . '/data';
 if (!is_dir($dataDir)) @mkdir($dataDir, 0755, true);
 
 $saFile      = $dataDir . '/gsc_service_account.json';
+$oauthFile   = $dataDir . '/gsc_oauth.json';
 $cacheFile   = $dataDir . '/gsc_cache.json';
 $trackerFile = $dataDir . '/serp_tracker.json';
 
@@ -229,6 +230,66 @@ function saveTrackedKeywords(string $trackerFile, array $keywords): void {
     @file_put_contents($trackerFile, json_encode($d, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
 }
 
+function loadGscOAuth(string $oauthFile): ?array {
+    if (!file_exists($oauthFile)) return null;
+    $d = json_decode(@file_get_contents($oauthFile), true);
+    return is_array($d) ? $d : null;
+}
+
+function saveGscOAuth(string $oauthFile, array $data): void {
+    @file_put_contents($oauthFile, json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+}
+
+function getGscOAuthAccessToken(string $oauthFile): array {
+    $oa = loadGscOAuth($oauthFile);
+    if (!$oa || empty($oa['client_id']) || empty($oa['client_secret']) || empty($oa['refresh_token'])) {
+        return ['error' => true, 'message' => 'OAuth Google belum login.'];
+    }
+    if (!empty($oa['access_token']) && !empty($oa['expires_at']) && time() < ($oa['expires_at'] - 60)) {
+        return ['error' => false, 'access_token' => $oa['access_token']];
+    }
+
+    $ch = curl_init('https://oauth2.googleapis.com/token');
+    curl_setopt_array($ch, [
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_POST           => true,
+        CURLOPT_POSTFIELDS     => http_build_query([
+            'client_id'     => $oa['client_id'],
+            'client_secret' => $oa['client_secret'],
+            'refresh_token' => $oa['refresh_token'],
+            'grant_type'    => 'refresh_token'
+        ]),
+        CURLOPT_TIMEOUT        => 15,
+        CURLOPT_SSL_VERIFYPEER => false,
+        CURLOPT_HTTPHEADER     => ['Content-Type: application/x-www-form-urlencoded']
+    ]);
+    $raw = curl_exec($ch);
+    $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    curl_close($ch);
+
+    $json = json_decode((string)$raw, true);
+    if ($httpCode !== 200 || empty($json['access_token'])) {
+        return ['error' => true, 'message' => 'Gagal refresh token Google OAuth: ' . ($json['error_description'] ?? $json['error'] ?? "HTTP {$httpCode}")];
+    }
+
+    $oa['access_token'] = $json['access_token'];
+    $oa['expires_at']   = time() + intval($json['expires_in'] ?? 3500);
+    saveGscOAuth($oauthFile, $oa);
+    return ['error' => false, 'access_token' => $json['access_token']];
+}
+
+function resolveGscAccessToken(string $oauthFile, string $saFile): array {
+    $oa = loadGscOAuth($oauthFile);
+    if ($oa && !empty($oa['refresh_token'])) {
+        return getGscOAuthAccessToken($oauthFile);
+    }
+    $sa = loadGscServiceAccount($saFile);
+    if ($sa) {
+        return getGscAccessToken($sa);
+    }
+    return ['error' => true, 'need_setup' => true, 'message' => 'Google Search Console belum dihubungkan. Silakan hubungkan lewat Login Google OAuth di panel pengaturan GSC.'];
+}
+
 // =========================================================================
 // ROUTER AKSI API GSC
 // =========================================================================
@@ -236,15 +297,100 @@ $rawInput = file_get_contents('php://input');
 $jsonBody = $rawInput ? (json_decode($rawInput, true) ?: []) : [];
 $action = $_GET['action'] ?? $_POST['action'] ?? ($jsonBody['action'] ?? 'status');
 
+// 0a. SIMPAN OAUTH CLIENT ID & SECRET, LALU KEMBALIKAN LINK LOGIN GOOGLE
+if ($action === 'save_oauth_client') {
+    $clientId = trim((string)($jsonBody['client_id'] ?? $_POST['client_id'] ?? ''));
+    $clientSecret = trim((string)($jsonBody['client_secret'] ?? $_POST['client_secret'] ?? ''));
+    if ($clientId === '' || $clientSecret === '') {
+        sendJson(['success' => false, 'message' => 'Client ID dan Client Secret wajib diisi.'], 400);
+    }
+    $oa = loadGscOAuth($oauthFile) ?: [];
+    $oa['client_id'] = $clientId;
+    $oa['client_secret'] = $clientSecret;
+    saveGscOAuth($oauthFile, $oa);
+
+    $redirectUri = 'https://dropoff.id/api/gsc_tracker.php?action=oauth_callback';
+    $authUrl = 'https://accounts.google.com/o/oauth2/v2/auth?' . http_build_query([
+        'client_id'     => $clientId,
+        'redirect_uri'  => $redirectUri,
+        'response_type' => 'code',
+        'scope'         => 'https://www.googleapis.com/auth/webmasters.readonly',
+        'access_type'   => 'offline',
+        'prompt'        => 'consent'
+    ]);
+
+    sendJson(['success' => true, 'auth_url' => $authUrl]);
+}
+
+// 0b. CALLBACK OAUTH DARI GOOGLE (TUKAR CODE -> REFRESH TOKEN PERMANEN)
+if ($action === 'oauth_callback') {
+    header('Content-Type: text/html; charset=utf-8');
+    $code = trim((string)($_GET['code'] ?? ''));
+    $err  = trim((string)($_GET['error'] ?? ''));
+    if ($err !== '' || $code === '') {
+        echo "<h2>Gagal Login Google</h2><p>" . htmlspecialchars($err ?: 'Kode otorisasi tidak ditemukan.') . "</p><a href='/admin?tab=stats'>← Kembali ke Statistik</a>";
+        exit;
+    }
+
+    $oa = loadGscOAuth($oauthFile);
+    if (!$oa || empty($oa['client_id']) || empty($oa['client_secret'])) {
+        echo "<h2>Konfigurasi OAuth belum tersimpan</h2><a href='/admin?tab=stats'>← Kembali ke Statistik</a>";
+        exit;
+    }
+
+    $redirectUri = 'https://dropoff.id/api/gsc_tracker.php?action=oauth_callback';
+    $ch = curl_init('https://oauth2.googleapis.com/token');
+    curl_setopt_array($ch, [
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_POST           => true,
+        CURLOPT_POSTFIELDS     => http_build_query([
+            'code'          => $code,
+            'client_id'     => $oa['client_id'],
+            'client_secret' => $oa['client_secret'],
+            'redirect_uri'  => $redirectUri,
+            'grant_type'    => 'authorization_code'
+        ]),
+        CURLOPT_TIMEOUT        => 15,
+        CURLOPT_SSL_VERIFYPEER => false,
+        CURLOPT_HTTPHEADER     => ['Content-Type: application/x-www-form-urlencoded']
+    ]);
+    $raw = curl_exec($ch);
+    $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    curl_close($ch);
+
+    $json = json_decode((string)$raw, true);
+    if ($httpCode !== 200 || empty($json['access_token'])) {
+        $msg = $json['error_description'] ?? $json['error'] ?? "HTTP {$httpCode}";
+        echo "<h2>Gagal menukar token Google</h2><p>" . htmlspecialchars($msg) . "</p><a href='/admin?tab=stats'>← Kembali ke Statistik</a>";
+        exit;
+    }
+
+    $oa['access_token'] = $json['access_token'];
+    $oa['expires_at']   = time() + intval($json['expires_in'] ?? 3500);
+    if (!empty($json['refresh_token'])) {
+        $oa['refresh_token'] = $json['refresh_token'];
+    }
+    $oa['connected_at'] = date('Y-m-d H:i:s');
+    saveGscOAuth($oauthFile, $oa);
+
+    echo "<script>window.location.href='/admin?tab=stats&gsc_connected=1';</script><p>Berhasil terhubung ke Google Search Console! Mengalihkan kembali...</p>";
+    exit;
+}
+
 // 1. STATUS & DATA CACHE TERAKHIR
 if ($action === 'status') {
+    $oa = loadGscOAuth($oauthFile);
     $sa = loadGscServiceAccount($saFile);
+    $isConnected = (($oa && !empty($oa['refresh_token'])) || $sa !== null);
     $cache = file_exists($cacheFile) ? (json_decode(@file_get_contents($cacheFile), true) ?: null) : null;
     $keywords = loadTrackedKeywords($trackerFile, $defaultKeywords);
 
     sendJson([
         'success'        => true,
-        'connected'      => ($sa !== null),
+        'connected'      => $isConnected,
+        'auth_mode'      => ($oa && !empty($oa['refresh_token'])) ? 'oauth' : ($sa ? 'service_account' : 'none'),
+        'has_oauth_id'   => ($oa && !empty($oa['client_id'])),
+        'client_id'      => $oa['client_id'] ?? '',
         'client_email'   => $sa['client_email'] ?? '',
         'site_url'       => $cache['site_url'] ?? '',
         'keywords'       => $keywords,
@@ -301,18 +447,9 @@ if ($action === 'sync') {
     $days = intval($_GET['days'] ?? $jsonBody['days'] ?? 28);
     if (!in_array($days, [7, 28, 90], true)) $days = 28;
 
-    $sa = loadGscServiceAccount($saFile);
-    if (!$sa) {
-        sendJson([
-            'success'    => false,
-            'need_setup' => true,
-            'message'    => 'Google Search Console belum dihubungkan. Silakan tempel file Service Account JSON dari Google Cloud pada panel pengaturan GSC.'
-        ], 400);
-    }
-
-    $tok = getGscAccessToken($sa);
+    $tok = resolveGscAccessToken($oauthFile, $saFile);
     if (!empty($tok['error'])) {
-        sendJson(['success' => false, 'message' => $tok['message']], 502);
+        sendJson(['success' => false, 'need_setup' => !empty($tok['need_setup']), 'message' => $tok['message']], !empty($tok['need_setup']) ? 400 : 502);
     }
 
     $site = detectGscSiteUrl($tok['access_token'], 'dropoff.id');
