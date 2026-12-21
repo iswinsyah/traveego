@@ -2342,9 +2342,14 @@
                                     `;
                                 } else {
                                     return `
-                                        <button class="btn-take-order" onclick="takeOrder('${order.id || order.tracking_code}')">
-                                            <span>⚡ AMBIL ORDER INI</span>
-                                        </button>
+                                        <div style="display:flex; gap:8px; align-items:center;">
+                                            <button class="btn-take-order" style="flex:1;" onclick="takeOrder('${order.id || order.tracking_code}')">
+                                                <span>⚡ AMBIL ORDER INI</span>
+                                            </button>
+                                            <button type="button" onclick="rejectOrder('${order.id || order.tracking_code}', '${order.tracking_code || ''}')" style="height:44px; padding:0 14px; border-radius:12px; border:1.5px solid #CBD5E1; background:#F8FAFC; color:#64748B; font-weight:800; font-size:12.5px; cursor:pointer; white-space:nowrap;">
+                                                ✖ Lewati
+                                            </button>
+                                        </div>
                                     `;
                                 }
                             })()}
@@ -2370,6 +2375,25 @@
         function promptShortageTopup(orderId, comm, bal, diff) {
             if (confirm(`⚠️ SALDO DEPOSIT BELUM MENCUKUPI\n\nUntuk mengambil order ini, dibutuhkan saldo deposit minimal setara potongan komisi:\n• Komisi Order: Rp ${comm.toLocaleString('id-ID')}\n• Saldo Anda Saat Ini: Rp ${bal.toLocaleString('id-ID')}\n• Kurang: Rp ${diff.toLocaleString('id-ID')}\n\nBuka halaman Top Up Saldo sekarang?`)) {
                 openTopUpModal();
+            }
+        }
+
+        // TOLAK / LEWATI PENAWARAN ORDER (OTOMATIS DITERUSKAN KE SOPIR TERDEKAT LAINNYA)
+        async function rejectOrder(orderId, trackingCode) {
+            if (!currentDriver || !currentDriver.id) return;
+            try {
+                await fetch('/api/orders.php?action=reject', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        order_id: orderId,
+                        tracking_code: trackingCode || orderId,
+                        driver_id: currentDriver.id
+                    })
+                });
+                loadAuctionOrders();
+            } catch (err) {
+                console.warn('Gagal melewati order:', err);
             }
         }
 
@@ -2520,11 +2544,17 @@
             document.getElementById('activeFareGuest').innerText = 'Rp ' + parseFloat(activeOrder.total_fare).toLocaleString('id-ID');
             document.getElementById('activeFareCommission').innerText = 'Rp ' + parseFloat(activeOrder.admin_commission).toLocaleString('id-ID');
 
-            // Set Universal Free Deep Links ke Google Maps Navigasi
+            // Set Universal Free Deep Links ke Google Maps Navigasi (Prioritas Koordinat GPS Presisi!)
             const navPickup = document.getElementById('btnNavPickup');
             const navDest = document.getElementById('btnNavDest');
-            navPickup.href = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(activeOrder.pickup_address)}`;
-            navDest.href = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(activeOrder.destination_address)}`;
+            const pickupNavTarget = (activeOrder.pickup_lat && activeOrder.pickup_lng)
+                ? `${activeOrder.pickup_lat},${activeOrder.pickup_lng}`
+                : activeOrder.pickup_address;
+            const destNavTarget = (activeOrder.dest_lat && activeOrder.dest_lng)
+                ? `${activeOrder.dest_lat},${activeOrder.dest_lng}`
+                : activeOrder.destination_address;
+            navPickup.href = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(pickupNavTarget)}&travelmode=driving`;
+            navDest.href = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(destNavTarget)}&travelmode=driving`;
 
             const badge = document.getElementById('activeStatusBadge');
             const btnNext = document.getElementById('btnNextStatus');

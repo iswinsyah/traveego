@@ -20,6 +20,26 @@ function generateTrackingCode() {
 
 // Flat-file Store Helpers (Tahan banting jika MySQL belum terkoneksi di hosting)
 $ordersStoreFile = __DIR__ . '/../data/orders_store.json';
+$rejectionsFile  = __DIR__ . '/../data/order_rejections.json';
+
+function getOrderRejections() {
+    global $rejectionsFile;
+    if (file_exists($rejectionsFile)) {
+        return json_decode(@file_get_contents($rejectionsFile), true) ?: [];
+    }
+    return [];
+}
+
+function addOrderRejection($orderKey, $driverId) {
+    global $rejectionsFile;
+    $rej = getOrderRejections();
+    $k = (string)$orderKey;
+    if (!isset($rej[$k]) || !is_array($rej[$k])) $rej[$k] = [];
+    if (!in_array((int)$driverId, $rej[$k], true)) {
+        $rej[$k][] = (int)$driverId;
+    }
+    @file_put_contents($rejectionsFile, json_encode($rej, JSON_PRETTY_PRINT));
+}
 
 function getFlatStore() {
     global $ordersStoreFile;
@@ -148,7 +168,18 @@ if ($action === 'auction' || ($_SERVER['REQUEST_METHOD'] === 'GET' && empty($act
                 }
             }
         }
+        $rejections = getOrderRejections();
+        $filteredOrders = [];
         foreach ($orders as &$ord) {
+            // Skip order jika driver ini sudah menolak/melewati order ini
+            if ($reqDriverId > 0) {
+                $k1 = (string)($ord['tracking_code'] ?? '');
+                $k2 = (string)($ord['id'] ?? '');
+                if (($k1 && in_array($reqDriverId, $rejections[$k1] ?? [], true)) ||
+                    ($k2 && in_array($reqDriverId, $rejections[$k2] ?? [], true))) {
+                    continue;
+                }
+            }
             if (!empty($ord['customer_phone'])) {
                 $clean = preg_replace('/[^0-9]/', '', $ord['customer_phone']);
                 $ord['customer_phone_masked'] = (strlen($clean) >= 8)
@@ -156,9 +187,10 @@ if ($action === 'auction' || ($_SERVER['REQUEST_METHOD'] === 'GET' && empty($act
                     : '0812-****-4321';
                 unset($ord['customer_phone']);
             }
+            $filteredOrders[] = $ord;
         }
         unset($ord);
-        sendJson(['success' => true, 'data' => $orders]);
+        sendJson(['success' => true, 'data' => $filteredOrders]);
     } catch (Throwable $e) {
         sendJson(['success' => false, 'message' => $e->getMessage()], 500);
     }
@@ -185,6 +217,10 @@ if ($action === 'create' || ($_SERVER['REQUEST_METHOD'] === 'POST' && $action ==
     $routeId = intval($input['route_id'] ?? 1);
     $totalFare = floatval($input['total_fare'] ?? 340000);
     $distanceKm = intval($input['distance_km'] ?? 0);
+    $pickupLat = isset($input['pickup_lat']) && is_numeric($input['pickup_lat']) ? floatval($input['pickup_lat']) : null;
+    $pickupLng = isset($input['pickup_lng']) && is_numeric($input['pickup_lng']) ? floatval($input['pickup_lng']) : null;
+    $destLat   = isset($input['dest_lat'])   && is_numeric($input['dest_lat'])   ? floatval($input['dest_lat'])   : null;
+    $destLng   = isset($input['dest_lng'])   && is_numeric($input['dest_lng'])   ? floatval($input['dest_lng'])   : null;
     $commission = $totalFare * 0.10; // 10% hak admin
     $trackingCode = generateTrackingCode();
 
@@ -217,16 +253,17 @@ if ($action === 'create' || ($_SERVER['REQUEST_METHOD'] === 'POST' && $action ==
                 $stmt = $pdo->prepare("
                     INSERT INTO orders (
                         tracking_code, route_id, customer_name, customer_phone,
-                        pickup_address, destination_address, pickup_datetime,
-                        car_type, total_fare, admin_commission, is_emergency, status
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'AUCTION')
+                        pickup_address, destination_address, pickup_lat, pickup_lng, dest_lat, dest_lng,
+                        pickup_datetime, car_type, total_fare, admin_commission, is_emergency, status
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'AUCTION')
                 ");
                 $stmt->execute([
                     $trackingCode, $routeId, $custName, $custPhone,
-                    $pickupWithNote, $dest, $pickupTime, $carType, $totalFare, $commission, $isEmergency
+                    $pickupWithNote, $dest, $pickupLat, $pickupLng, $destLat, $destLng,
+                    $pickupTime, $carType, $totalFare, $commission, $isEmergency
                 ]);
             } catch (Throwable $colErr) {
-                // Fallback jika kolom is_emergency belum ada di tabel orders
+                // Fallback jika kolom koordinat/is_emergency belum ada di tabel orders
                 $stmt = $pdo->prepare("
                     INSERT INTO orders (
                         tracking_code, route_id, customer_name, customer_phone,
@@ -271,6 +308,10 @@ if ($action === 'create' || ($_SERVER['REQUEST_METHOD'] === 'POST' && $action ==
                 'customer_phone_masked' => $maskedPhone,
                 'pickup_address' => $pickupWithNote,
                 'destination_address' => $dest,
+                'pickup_lat' => $pickupLat,
+                'pickup_lng' => $pickupLng,
+                'dest_lat' => $destLat,
+                'dest_lng' => $destLng,
                 'pickup_datetime' => $pickupTime,
                 'car_type' => $carType,
                 'total_fare' => $totalFare,
@@ -290,6 +331,82 @@ if ($action === 'create' || ($_SERVER['REQUEST_METHOD'] === 'POST' && $action ==
                 'order' => $newOrder
             ]);
         }
+    } catch (Throwable $e) {
+        sendJson(['success' => false, 'message' => $e->getMessage()], 500);
+    }
+}
+
+// 2b. TOLAK / LEWATI PENAWARAN ORDER OLEH SOPIR (TIDAK MEMBATALKAN ORDER KONSUMEN)
+if ($action === 'reject') {
+    $input = json_decode(file_get_contents('php://input'), true) ?? $_POST;
+    $orderId = trim((string)($input['order_id'] ?? $input['tracking_code'] ?? ''));
+    $trackingCode = trim((string)($input['tracking_code'] ?? $orderId));
+    $driverId = intval($input['driver_id'] ?? 0);
+
+    if (empty($orderId) || $driverId <= 0) {
+        sendJson(['success' => false, 'message' => 'Parameter order_id dan driver_id wajib ada'], 400);
+    }
+
+    addOrderRejection($orderId, $driverId);
+    if ($trackingCode && $trackingCode !== $orderId) {
+        addOrderRejection($trackingCode, $driverId);
+    }
+
+    sendJson([
+        'success' => true,
+        'message' => 'Order dilewati. Penawaran otomatis diteruskan ke mitra sopir terdekat lainnya.'
+    ]);
+}
+
+// 2c. AUTO-REOPEN KE RADAR PRIORITAS JIKA SOPIR MEMBATALKAN SETELAH MENERIMA
+if ($action === 'reopen') {
+    $input = json_decode(file_get_contents('php://input'), true) ?? $_POST;
+    $orderId = trim((string)($input['order_id'] ?? ''));
+    $driverId = intval($input['driver_id'] ?? 0);
+    $reason = trim((string)($input['reason'] ?? 'Mitra sopir berhalangan / batal'));
+
+    if (empty($orderId) || $driverId <= 0) {
+        sendJson(['success' => false, 'message' => 'Parameter order_id dan driver_id wajib ada'], 400);
+    }
+
+    try {
+        addOrderRejection($orderId, $driverId);
+        if ($pdo) {
+            try {
+                $stmt = $pdo->prepare("
+                    UPDATE orders
+                    SET status = 'AUCTION', driver_id = NULL, is_emergency = 1, emergency_reason = ?
+                    WHERE (id = ? OR tracking_code = ?) AND driver_id = ?
+                ");
+                $stmt->execute(["[RE-ASSIGN] {$reason}", $orderId, $orderId, $driverId]);
+            } catch (Throwable $e) {
+                $stmt = $pdo->prepare("
+                    UPDATE orders
+                    SET status = 'AUCTION', driver_id = NULL
+                    WHERE (id = ? OR tracking_code = ?) AND driver_id = ?
+                ");
+                $stmt->execute([$orderId, $orderId, $driverId]);
+            }
+        } else {
+            $store = getFlatStore();
+            foreach ($store as $k => &$ord) {
+                if ((string)$k === $orderId || (string)($ord['id'] ?? '') === $orderId || (string)($ord['tracking_code'] ?? '') === $orderId) {
+                    $ord['status'] = 'AUCTION';
+                    $ord['driver_id'] = null;
+                    $ord['is_emergency'] = 1;
+                    $ord['emergency_reason'] = "[RE-ASSIGN] {$reason}";
+                    addOrderRejection($ord['tracking_code'] ?? $k, $driverId);
+                    break;
+                }
+            }
+            unset($ord);
+            saveFlatStore($store);
+        }
+
+        sendJson([
+            'success' => true,
+            'message' => 'Order dilepas dan langsung dikembalikan ke Radar Prioritas untuk diambil sopir pengganti.'
+        ]);
     } catch (Throwable $e) {
         sendJson(['success' => false, 'message' => $e->getMessage()], 500);
     }

@@ -782,9 +782,19 @@
             }
 
             if (order.status === 'AUCTION') {
-                statusIcon.innerText = '📡';
-                statusTitle.innerText = 'Mencari Mitra Sopir...';
-                statusDesc.innerText = 'Pesanan Anda sedang dilelang ke radar sopir terdekat di sekitar titik penjemputan.';
+                const isReassign = (order.emergency_reason || '').includes('[RE-ASSIGN]');
+                statusIcon.innerText = isReassign ? '🔄' : '📡';
+                statusTitle.innerText = isReassign ? 'Mencarikan Armada Pengganti Tercepat...' : 'Mencari Mitra Sopir Terdekat...';
+                const createdMs = order.created_at ? new Date(String(order.created_at).replace(' ', 'T')).getTime() : Date.now();
+                const waitedMin = Math.floor((Date.now() - createdMs) / 60000);
+                if (waitedMin >= 3) {
+                    const waHelp = 'https://wa.me/6281234567891?text=' + encodeURIComponent(`Halo CS Dropoff.id, mohon bantu percepat penjemputan untuk pesanan ${order.tracking_code || trackingCode}`);
+                    statusDesc.innerHTML = `Pesanan Anda sedang diprioritaskan di Radar Armada &amp; Admin. <div style="margin-top:10px;"><a href="${waHelp}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:6px;background:#16A34A;color:#FFF;padding:8px 14px;border-radius:999px;text-decoration:none;font-weight:800;font-size:12px;">💬 Percepat via CS Dropoff.id</a></div>`;
+                } else {
+                    statusDesc.innerText = isReassign
+                        ? 'Sistem otomatis mengalihkan pesanan Anda ke mitra sopir terdekat lainnya dengan prioritas tinggi.'
+                        : 'Pesanan Anda sedang disalurkan ke radar mitra sopir terdekat di sekitar titik penjemputan.';
+                }
                 document.getElementById('step1').className = 'step-item step-active';
                 driverSection.style.display = 'none';
                 if (ratingSection) ratingSection.style.display = 'none';
