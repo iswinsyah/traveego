@@ -187,15 +187,15 @@
 
         /* FORM CONTROLS */
         .section-label {
-            font-size: 12px;
+            font-size: 14.5px;
             font-weight: 800;
             text-transform: uppercase;
-            letter-spacing: 0.5px;
+            letter-spacing: 0.4px;
             color: var(--brand-blue);
-            margin-bottom: 10px;
+            margin-bottom: 12px;
             display: flex;
             align-items: center;
-            gap: 6px;
+            gap: 7px;
         }
         .field-group {
             margin-bottom: 14px;
@@ -488,12 +488,9 @@
 <main class="booking-shell">
     <!-- PANEL KIRI: FORM BOOKING INTERAKTIF -->
     <section class="card">
-        <h1 class="page-title">Pesan Mobil Drop-Off Privat</h1>
-        <p class="page-sub">Pilih jemput sekarang (seperti Grab/GoCar) atau jadwalkan untuk besok. 100% mobil privat, All-In BBM &amp; Tol.</p>
-
         <form id="dropoffBookingForm" onsubmit="submitBooking(event)">
             <!-- 1. PILIH MODE PEMESANAN -->
-            <div class="section-label">⏱️ 1. Kapan Anda Ingin Dijemput?</div>
+            <div class="section-label">⏱️ 1. DIJEMPUT KAPAN?</div>
             <div class="mode-grid">
                 <button type="button" class="mode-btn active" id="btnModeNow" onclick="setBookingMode('NOW')">
                     <span class="mode-title">⚡ Pesan Sekarang (Instan)</span>
@@ -558,7 +555,7 @@
             </div>
 
             <!-- 3. PILIH ARMADA -->
-            <div class="section-label" style="margin-top: 18px;">🚘 3. Pilih Armada yang Dibutuhkan</div>
+            <div class="section-label" style="margin-top: 18px;">🚘 3. PILIH ARMADA</div>
             <div class="cars-list" id="carsList">
                 <div class="car-option" data-car="avanza" onclick="selectCar('avanza')">
                     <img src="/assets/veloz.jpg" alt="Toyota All New Avanza / Veloz" class="car-thumb">
