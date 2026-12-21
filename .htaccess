@@ -21,6 +21,9 @@ RewriteRule ^driver/?$ driver.html [L]
 # 2b. Rute Pendaftaran Mitra Sopir: /signup-driver
 RewriteRule ^signup-driver/?$ signup-driver.html [L]
 
+# 2c. Rute Halaman Aturan Kerja & Kode Etik Mitra Sopir: /aturan-mitra atau /sop-driver
+RewriteRule ^(aturan-mitra|sop-driver)/?$ aturan-mitra.html [L,QSA]
+
 # 3. Rute Dashboard Admin: /admin (Dilindungi Login WordPress: admin / admin@traveego)
 RewriteRule ^admin/?$ admin.php [L,QSA]
 

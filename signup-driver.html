@@ -620,6 +620,21 @@
                         </div>
                     </div>
 
+                    <!-- PERSETUJUAN WAJIB ATURAN KERJA MITRA SOPIR -->
+                    <div style="margin-top: 16px; background: #EFF6FF; border: 1.5px solid #93C5FD; border-radius: 12px; padding: 14px 16px;">
+                        <div style="font-size: 13px; font-weight: 800; color: #0F172A; margin-bottom: 8px;">
+                            📜 Aturan Kerja &amp; Kode Etik Mitra Sopir Dropoff.id
+                        </div>
+                        <p style="font-size: 12.5px; color: #334155; margin-bottom: 10px; line-height: 1.55;">
+                            Sebelum mendaftar, calon mitra <b>wajib membaca</b> pedoman standar armada All-In 0% DP, sistem deposit &amp; komisi 10%, larangan pembajakan penumpang, serta prosedur oper darurat.
+                            <a href="/aturan-mitra" target="_blank" rel="noopener" style="color: #0B4FD8; font-weight: 800; text-decoration: underline;">Baca Aturan Kerja Lengkap di sini ↗</a>
+                        </p>
+                        <label style="display: flex; align-items: flex-start; gap: 10px; cursor: pointer; font-size: 13px; font-weight: 700; color: #0F172A; line-height: 1.45;">
+                            <input type="checkbox" id="agreeDriverRules" name="rules_agreed" value="1" required style="width: 18px; height: 18px; margin-top: 2px; accent-color: #0B4FD8; flex-shrink: 0;">
+                            <span>Saya telah membaca, memahami, dan menyetujui seluruh <a href="/aturan-mitra" target="_blank" rel="noopener" style="color: #0B4FD8;">Aturan Kerja &amp; Kode Etik Mitra Sopir Dropoff.id</a>.</span>
+                        </label>
+                    </div>
+
                     <button type="submit" class="btn-submit" id="btnSubmitReg">
                         <span>🚀</span>
                         <span>DAFTAR JADI MITRA SEKARANG</span>
@@ -700,6 +715,11 @@
 
         async function submitDriverRegistration() {
             const btn = document.getElementById('btnSubmitReg');
+            const agreeBox = document.getElementById('agreeDriverRules');
+            if (!agreeBox || !agreeBox.checked) {
+                alert('⚠️ Anda wajib membaca dan mencentang persetujuan Aturan Kerja Mitra Sopir Dropoff.id terlebih dahulu!');
+                return;
+            }
             const fileKtp = document.getElementById('photo_ktp').files[0];
             const fileSim = document.getElementById('photo_sim').files[0];
             const fileCar = document.getElementById('photo_car').files[0];

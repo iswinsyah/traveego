@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aturan Kerja &amp; Kode Etik Mitra Sopir | Dropoff.id</title>
+    <meta name="description" content="Pedoman resmi aturan kerja, sistem deposit & komisi, standar pelayanan armada, anti-pembajakan penumpang, dan prosedur oper darurat bagi Mitra Pengemudi Dropoff.id.">
+    <link rel="canonical" href="https://dropoff.id/aturan-mitra">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --brand-blue: #0B4FD8;
+            --brand-navy: #0F172A;
+            --brand-green: #16A34A;
+            --brand-red: #DC2626;
+            --bg-page: #F8FAFC;
+            --border: #E2E8F0;
+            --text-body: #334155;
+            --text-muted: #64748B;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Plus Jakarta Sans', sans-serif; }
+        body { background: var(--bg-page); color: var(--text-body); line-height: 1.7; }
+
+        .topbar {
+            background: #FFFFFF;
+            border-bottom: 1px solid var(--border);
+            padding: 14px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+        }
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            text-decoration: none;
+            color: var(--brand-navy);
+            font-weight: 900;
+            font-size: 17px;
+        }
+        .topbar-actions { display: flex; gap: 10px; align-items: center; }
+        .btn-pill {
+            text-decoration: none;
+            font-size: 12.5px;
+            font-weight: 700;
+            padding: 7px 14px;
+            border-radius: 999px;
+            border: 1px solid var(--border);
+            color: var(--text-body);
+            background: #F8FAFC;
+        }
+        .btn-pill-primary {
+            background: var(--brand-blue);
+            color: #FFFFFF;
+            border-color: var(--brand-blue);
+        }
+
+        .hero {
+            background: linear-gradient(135deg, #0F172A 0%, #0B4FD8 100%);
+            color: #FFFFFF;
+            padding: 46px 20px 52px;
+            text-align: center;
+        }
+        .hero-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(255, 255, 255, 0.16);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            padding: 5px 14px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 700;
+            margin-bottom: 14px;
+        }
+        .hero h1 {
+            font-size: clamp(24px, 4vw, 34px);
+            font-weight: 900;
+            margin-bottom: 10px;
+            line-height: 1.25;
+        }
+        .hero p {
+            max-width: 680px;
+            margin: 0 auto;
+            font-size: 14.5px;
+            color: rgba(255, 255, 255, 0.88);
+        }
+
+        .container {
+            max-width: 860px;
+            margin: -24px auto 60px;
+            padding: 0 16px;
+        }
+
+        .rule-card {
+            background: #FFFFFF;
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            padding: 24px 26px;
+            margin-bottom: 18px;
+            box-shadow: 0 6px 24px rgba(15, 23, 42, 0.04);
+        }
+        .pasal-head {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 14px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid #F1F5F9;
+        }
+        .pasal-num {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            background: #EFF6FF;
+            color: var(--brand-blue);
+            font-weight: 900;
+            font-size: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .pasal-title {
+            font-size: 17px;
+            font-weight: 800;
+            color: var(--brand-navy);
+        }
+        .rule-list {
+            margin-left: 20px;
+            font-size: 14px;
+        }
+        .rule-list li {
+            margin-bottom: 9px;
+        }
+        .rule-list strong {
+            color: var(--brand-navy);
+        }
+
+        .alert-danger {
+            background: #FEF2F2;
+            border: 1px solid #FECACA;
+            border-left: 4px solid var(--brand-red);
+            color: #991B1B;
+            padding: 13px 16px;
+            border-radius: 10px;
+            font-size: 13.5px;
+            margin-top: 12px;
+        }
+        .alert-info {
+            background: #EFF6FF;
+            border: 1px solid #BFDBFE;
+            border-left: 4px solid var(--brand-blue);
+            color: #1E3A8A;
+            padding: 13px 16px;
+            border-radius: 10px;
+            font-size: 13.5px;
+            margin-top: 12px;
+        }
+        .alert-success {
+            background: #F0FDF4;
+            border: 1px solid #BBF7D0;
+            border-left: 4px solid var(--brand-green);
+            color: #166534;
+            padding: 13px 16px;
+            border-radius: 10px;
+            font-size: 13.5px;
+            margin-top: 12px;
+        }
+
+        .cta-footer {
+            background: linear-gradient(135deg, #0F172A, #1E3A8A);
+            color: #FFFFFF;
+            border-radius: 20px;
+            padding: 30px 24px;
+            text-align: center;
+            margin-top: 26px;
+        }
+        .cta-footer h2 { font-size: 20px; font-weight: 900; margin-bottom: 8px; }
+        .cta-footer p { font-size: 13.5px; color: #CBD5E1; margin-bottom: 20px; max-width: 540px; margin-left: auto; margin-right: auto; }
+        .cta-btns { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; }
+        .btn-cta {
+            text-decoration: none;
+            padding: 12px 24px;
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: 800;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .btn-cta-green { background: #16A34A; color: #FFFFFF; }
+        .btn-cta-white { background: #FFFFFF; color: var(--brand-navy); }
+
+        @media (max-width: 600px) {
+            .rule-card { padding: 18px 16px; }
+            .topbar { padding: 12px 14px; }
+            .btn-pill { padding: 6px 11px; font-size: 11.5px; }
+        }
+    </style>
+</head>
+<body>
+
+<header class="topbar">
+    <a href="/" class="brand">
+        <span style="font-size: 20px;">🚗</span>
+        <span>DROPOFF.ID MITRA</span>
+    </a>
+    <div class="topbar-actions">
+        <a href="/driver" class="btn-pill">📱 PWA Sopir</a>
+        <a href="/signup-driver" class="btn-pill btn-pill-primary">Daftar Mitra</a>
+    </div>
+</header>
+
+<section class="hero">
+    <div class="hero-badge">📜 PEDOMAN RESMI MITRA PENGEMUDI &bull; BERLAKU 2026</div>
+    <h1>Aturan Kerja &amp; Kode Etik Mitra Sopir</h1>
+    <p>Standar operasional wajib bagi seluruh Mitra Pengemudi Dropoff.id demi menjaga kepercayaan penumpang, keadilan sesama mitra, dan kelancaran rezeki bersama.</p>
+</section>
+
+<main class="container">
+
+    <!-- PASAL 1 -->
+    <section class="rule-card">
+        <div class="pasal-head">
+            <div class="pasal-num">1</div>
+            <h2 class="pasal-title">Standar Pelayanan, Armada &amp; Tarif All-In</h2>
+        </div>
+        <ul class="rule-list">
+            <li><strong>100% Mobil Privat:</strong> Kendaraan hanya untuk penumpang yang memesan. Dilarang keras menaikkan penumpang lain di luar pesanan.</li>
+            <li><strong>Kondisi Armada Prima:</strong> Mobil wajib bersih, wangi, ber-AC dingin, bebas asap rokok, dan laik jalan (Avanza/Veloz, Innova Reborn/Zenix, atau HiAce Premio sesuai data terdaftar).</li>
+            <li><strong>Tepat Waktu:</strong> Mitra wajib tiba di titik penjemputan minimal <strong>15 menit sebelum jadwal</strong> (khusus penjemputan subuh ke Bandara Soetta/Halim sangat diprioritaskan).</li>
+            <li><strong>Transparansi Tarif All-In (0% DP):</strong> Tarif yang tertera di aplikasi sudah mencakup <strong>BBM + Tol Utama + Jasa Sopir</strong>. Mitra <strong>dilarang keras meminta uang tambahan</strong> di luar kesepakatan aplikasi (termasuk uang makan sopir, uang tol tambahan, tips paksa, atau meminta transfer DP sebelum tiba).</li>
+        </ul>
+    </section>
+
+    <!-- PASAL 2 -->
+    <section class="rule-card">
+        <div class="pasal-head">
+            <div class="pasal-num">2</div>
+            <h2 class="pasal-title">Aturan Anti-Pembajakan Penumpang (Zero Tolerance)</h2>
+        </div>
+        <ul class="rule-list">
+            <li><strong>Koordinasi Lewat In-App Chat:</strong> Seluruh komunikasi penjemputan (patokan rumah, gate bandara, jumlah koper) wajib dilakukan melalui fitur <strong>💬 Chat Tamu</strong> di PWA Sopir.</li>
+            <li><strong>Privasi Nomor Pelanggan:</strong> Nomor WhatsApp asli pelanggan disensor oleh sistem demi keamanan bersama.</li>
+            <li><strong>Dilarang Transaksi di Luar Sistem:</strong> Mitra <strong>dilarang keras</strong> meminta nomor WhatsApp pribadi penumpang untuk menawarkan perjalanan balik/berikutnya di luar platform Dropoff.id, atau membujuk penumpang membatalkan pesanan untuk deal langsung.</li>
+        </ul>
+        <div class="alert-danger">
+            <strong>⚠️ SANKSI TEGAS:</strong> Pembajakan penumpang atau transaksi gelap di luar aplikasi berakibat <strong>pemblokiran permanen akun mitra</strong> tanpa kompensasi.
+        </div>
+    </section>
+
+    <!-- PASAL 3 -->
+    <section class="rule-card">
+        <div class="pasal-head">
+            <div class="pasal-num">3</div>
+            <h2 class="pasal-title">Sistem Saldo Deposit &amp; Komisi Platform (Standar Grab/GoCar)</h2>
+        </div>
+        <ul class="rule-list">
+            <li><strong>Saldo Deposit Minimum:</strong> Mitra wajib memiliki saldo deposit minimal <strong>Rp 50.000</strong> (dan mencukupi nilai komisi order) untuk melihat dan mengambil orderan di Radar Lelang.</li>
+            <li><strong>Pemotongan Komisi Otomatis Saat Deal:</strong> Komisi platform sebesar <strong>10%</strong> dari total tarif otomatis dipotong dari saldo deposit pada saat mitra menekan tombol <strong>⚡ Ambil Order</strong> (<code>ACCEPTED</code>).</li>
+            <li><strong>Pembayaran dari Penumpang:</strong> Seluruh pembayaran tunai/transfer 100% dari penumpang diterima langsung oleh sopir di lokasi tujuan.</li>
+            <li><strong>Top Up Deposit:</strong> Pengisian saldo dilakukan melalui menu <em>Top Up Deposit</em> di PWA Sopir dengan mengunggah bukti transfer yang sah ke rekening resmi Dropoff.id.</li>
+        </ul>
+        <div class="alert-success">
+            <strong>✅ JAMINAN AUTO-REFUND 100%:</strong> Apabila pesanan dibatalkan oleh penumpang atau dilepas melalui prosedur <em>Oper Darurat</em> sebelum perjalanan selesai, komisi 10% yang sudah terpotong akan <strong>otomatis dikembalikan 100%</strong> ke saldo deposit mitra.
+        </div>
+    </section>
+
+    <!-- PASAL 4 -->
+    <section class="rule-card">
+        <div class="pasal-head">
+            <div class="pasal-num">4</div>
+            <h2 class="pasal-title">Aturan Order Instan, Tolak Order &amp; Jadwal Standby</h2>
+        </div>
+        <ul class="rule-list">
+            <li><strong>Status Online Jujur:</strong> Aktifkan status <strong>Standby/Online</strong> hanya saat Anda dan mobil benar-benar siap meluncur. Jika sedang istirahat, ubah status ke <strong>Istirahat (Offline)</strong>.</li>
+            <li><strong>Bebas Menolak Penawaran:</strong> Jika sedang tidak bisa mengambil order yang masuk di Radar, klik tombol <strong>✖ Lewati</strong> agar order langsung diteruskan ke rekan terdekat. Menolak penawaran di Radar <strong>tidak memotong saldo</strong>.</li>
+            <li><strong>Jadwal Standby (Order Terjadwal):</strong> Untuk mendapatkan prioritas order besok/subuh, mitra sangat dianjurkan mengisi menu <strong>📅 Jadwal Standby Saya</strong> di PWA Sopir.</li>
+            <li><strong>Wajib Update Status Perjalanan:</strong> Mitra wajib menekan tombol status secara berurutan (<em>Menuju Jemput &rarr; Tiba di Lokasi &rarr; Mulai Jalan &rarr; Selesai</em>) serta mengaktifkan GPS HP agar penumpang dapat memantau posisi di peta.</li>
+        </ul>
+    </section>
+
+    <!-- PASAL 5 -->
+    <section class="rule-card">
+        <div class="pasal-head">
+            <div class="pasal-num">5</div>
+            <h2 class="pasal-title">Prosedur Kendala Darurat (Oper Orderan) &amp; Disiplin</h2>
+        </div>
+        <ul class="rule-list">
+            <li><strong>Wajib Lapor &amp; Oper Darurat:</strong> Jika mitra sudah mengambil order lalu mendadak mengalami kendala (ban bocor, mogok, sakit, macet ekstrem), <strong>wajib segera klik tombol 🚨 Kendala Darurat (Oper Orderan)</strong> agar sistem segera mencarikan sopir pengganti dan memberitahu penumpang via WA resmi.</li>
+            <li><strong>Dilarang Menghilang (Ghosting):</strong> Menelantarkan penumpang atau mematikan HP setelah menerima order (terutama jadwal penerbangan bandara) merupakan pelanggaran berat.</li>
+            <li><strong>Aturan Penggantian Armada:</strong> Armada pengganti wajib <strong>satu kelas atau lebih tinggi (Free Upgrade)</strong>; dilarang menurunkan kelas mobil tanpa persetujuan penumpang melalui Admin/CS.</li>
+            <li><strong>Evaluasi Disiplin:</strong> Pembatalan mendadak (&lt; 2 jam sebelum jemput) tercatat otomatis di log Admin. Pembatalan berulang (3x dalam sebulan) akan menurunkan prioritas akun hingga penangguhan sementara.</li>
+        </ul>
+    </section>
+
+    <!-- PASAL 6 -->
+    <section class="rule-card">
+        <div class="pasal-head">
+            <div class="pasal-num">6</div>
+            <h2 class="pasal-title">Keselamatan, Etika &amp; Kerahasiaan Data</h2>
+        </div>
+        <ul class="rule-list">
+            <li><strong>Keselamatan Utama:</strong> Wajib mematuhi rambu lalu lintas, batas kecepatan jalan tol, tidak menggunakan HP secara berbahaya saat menyetir, serta tidak mengemudi dalam keadaan mengantuk berat atau di bawah pengaruh alkohol/obat terlarang.</li>
+            <li><strong>Sikap Sopan &amp; Rapi:</strong> Berpakaian rapi, ramah, membantu menaikkan/menurunkan koper penumpang, dan menjaga kenyamanan selama perjalanan.</li>
+            <li><strong>Kerahasiaan Data:</strong> Dilarang menyebarluaskan alamat rumah, foto, atau data pribadi penumpang dalam bentuk apa pun.</li>
+        </ul>
+        <div class="alert-info">
+            <strong>ℹ️ Catatan Pembaruan:</strong> Aturan kerja ini dapat dibaca kapan saja di <b>dropoff.id/aturan-mitra</b>. Dengan mendaftar dan aktif menggunakan PWA Mitra Dropoff.id, mitra menyatakan setuju dan tunduk pada seluruh pasal di atas.
+        </div>
+    </section>
+
+    <section class="cta-footer">
+        <h2>Siap Bergabung Menjadi Mitra Resmi Dropoff.id?</h2>
+        <p>Jika Anda telah membaca dan menyetujui seluruh aturan kerja di atas, silakan lanjutkan pendaftaran atau masuk ke PWA Mitra Sopir.</p>
+        <div class="cta-btns">
+            <a href="/signup-driver" class="btn-cta btn-cta-green">🚀 Setuju &amp; Daftar Mitra Sekarang</a>
+            <a href="/driver" class="btn-cta btn-cta-white">📱 Masuk ke PWA Sopir</a>
+        </div>
+    </section>
+
+</main>
+</body>
+</html>
