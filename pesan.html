@@ -555,13 +555,17 @@
             </div>
 
             <!-- 3. PILIH ARMADA -->
-            <div class="section-label" style="margin-top: 18px;">🚘 3. PILIH ARMADA</div>
+            <div class="section-label" style="margin-top: 18px; justify-content: space-between; width: 100%;">
+                <span>🚘 3. PILIH ARMADA</span>
+                <span id="radarLiveStatus" style="font-size: 11px; font-weight: 700; text-transform: none; letter-spacing: 0; color: #16A34A;">📡 Memindai armada terdekat...</span>
+            </div>
             <div class="cars-list" id="carsList">
                 <div class="car-option" data-car="avanza" onclick="selectCar('avanza')">
                     <img src="/assets/veloz.jpg" alt="Toyota All New Avanza / Veloz" class="car-thumb">
                     <div class="car-info">
                         <div class="car-name">Toyota All New Avanza / Veloz</div>
                         <div class="car-spec">👥 1–4 Penumpang &bull; 🧳 3 Koper &bull; Ekonomis &amp; Lincah</div>
+                        <div id="nearby-avanza" style="font-size: 11.5px; font-weight: 700; color: #0B4FD8; margin-top: 4px;">📡 Mengecek unit terdekat...</div>
                     </div>
                     <div class="car-price-col">
                         <div class="car-price" id="price-avanza">Rp 260.000</div>
@@ -574,6 +578,7 @@
                     <div class="car-info">
                         <div class="car-name">Toyota Innova Reborn <span class="car-tag">⭐ Paling Favorit</span></div>
                         <div class="car-spec">👥 1–6 Penumpang &bull; 🧳 4 Koper &bull; Kabin Senyap &amp; Nyaman</div>
+                        <div id="nearby-innova" style="font-size: 11.5px; font-weight: 700; color: #0B4FD8; margin-top: 4px;">📡 Mengecek unit terdekat...</div>
                     </div>
                     <div class="car-price-col">
                         <div class="car-price" id="price-innova">Rp 340.000</div>
@@ -586,6 +591,7 @@
                     <div class="car-info">
                         <div class="car-name">Toyota HiAce Premio</div>
                         <div class="car-spec">👥 7–12 Penumpang &bull; 🧳 8 Koper &bull; Rombongan / Keluarga Besar</div>
+                        <div id="nearby-hiace" style="font-size: 11.5px; font-weight: 700; color: #0B4FD8; margin-top: 4px;">📡 Mengecek unit terdekat...</div>
                     </div>
                     <div class="car-price-col">
                         <div class="car-price" id="price-hiace">Rp 410.000</div>
@@ -724,6 +730,74 @@
     let pickupMarker = L.marker([pickupCoord.lat, pickupCoord.lng], { icon: pickupIcon }).addTo(map).bindPopup('🟢 Titik Jemput');
     let destMarker   = L.marker([destCoord.lat, destCoord.lng], { icon: destIcon }).addTo(map).bindPopup('🔴 Tujuan Drop-Off');
     let routeLine    = null;
+    let nearbyMarkers = [];
+
+    const carPinIcon = L.divIcon({
+        html: '<div style="width:26px;height:26px;background:#FFFFFF;border:2px solid #0B4FD8;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;box-shadow:0 3px 8px rgba(11,79,216,0.35);">🚗</div>',
+        iconSize: [26, 26], iconAnchor: [13, 13], className: ''
+    });
+
+    function clearNearbyMarkers() {
+        nearbyMarkers.forEach(m => map.removeLayer(m));
+        nearbyMarkers = [];
+    }
+
+    async function refreshNearbyDrivers() {
+        const statusEl = document.getElementById('radarLiveStatus');
+        if (bookingMode !== 'NOW') {
+            clearNearbyMarkers();
+            if (statusEl) statusEl.innerText = '📅 Mode Terjadwal — Unit disiapkan sesuai jam jemput';
+            ['avanza', 'innova', 'hiace'].forEach(k => {
+                const el = document.getElementById('nearby-' + k);
+                if (el) {
+                    el.style.color = '#0B4FD8';
+                    el.innerText = '📅 Siap dijadwalkan — Prioritas penjemputan tepat waktu';
+                }
+            });
+            return;
+        }
+
+        try {
+            const url = `/api/driver.php?action=nearby&lat=${encodeURIComponent(pickupCoord.lat)}&lng=${encodeURIComponent(pickupCoord.lng)}&radius_km=50`;
+            const res = await fetch(url);
+            const data = await res.json();
+            clearNearbyMarkers();
+
+            if (!data.success) return;
+
+            const total = data.total_online || 0;
+            if (statusEl) {
+                statusEl.innerText = total > 0
+                    ? `🟢 ${total} armada online di sekitar titik jemput`
+                    : '🔵 Radar otomatis menyalurkan ke mitra terdekat';
+            }
+
+            // Plot ikon mobil online di peta OpenStreetMap
+            (data.drivers || []).forEach(d => {
+                const m = L.marker([d.lat, d.lng], { icon: carPinIcon })
+                    .addTo(map)
+                    .bindPopup(`<b>🚗 ${d.car_model}</b><br>Jarak: ${d.distance_km} km (± ${d.eta_min} mnt)<br>Rating: ⭐ ${Number(d.rating || 4.9).toFixed(1)}`);
+                nearbyMarkers.push(m);
+            });
+
+            // Update badge ketersediaan & estimasi tiba per kategori mobil
+            const byCat = data.by_category || {};
+            ['avanza', 'innova', 'hiace'].forEach(k => {
+                const el = document.getElementById('nearby-' + k);
+                if (!el) return;
+                const info = byCat[k];
+                if (info && info.count > 0) {
+                    el.style.color = '#16A34A';
+                    el.innerText = `🟢 ${info.count} unit terdekat (${info.nearest_km} km • ± ${info.eta_min} mnt) — Dipilihkan otomatis`;
+                } else {
+                    el.style.color = '#0B4FD8';
+                    el.innerText = '🔵 Siaga di Radar Dropoff.id — Disalurkan ke mitra terdekat';
+                }
+            });
+        } catch (e) {
+            if (statusEl) statusEl.innerText = '🔵 Radar Dropoff.id Siaga 24 Jam';
+        }
+    }
 
     function formatRp(num) {
         const rounded = Math.round(num / 10000) * 10000;
@@ -795,6 +869,7 @@
         const mins = currentDurationMin % 60;
         document.getElementById('metricDuration').innerText = hrs > 0 ? `± ${hrs} jam ${mins} mnt` : `± ${mins} menit`;
         updateAllPrices();
+        refreshNearbyDrivers();
     }
 
     // EXPOSE UI HANDLERS
@@ -804,6 +879,7 @@
         document.getElementById('btnModeScheduled').classList.toggle('active', mode === 'SCHEDULED');
         document.getElementById('schedulePanel').classList.toggle('show', mode === 'SCHEDULED');
         updateAllPrices();
+        refreshNearbyDrivers();
     };
 
     window.setQuickSchedule = function(daysAhead, timeStr) {

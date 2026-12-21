@@ -656,4 +656,102 @@ if ($action === 'balance') {
     ]);
 }
 
+// 9. RADAR ARMADA TERDEKAT ONLINE (UNTUK HALAMAN BOOKING /pesan MODE INSTAN)
+// Privasi terjaga: tidak membocorkan nomor HP, PIN, atau plat nomor lengkap.
+if ($action === 'nearby') {
+    $lat = isset($_GET['lat']) ? floatval($_GET['lat']) : -6.2615;
+    $lng = isset($_GET['lng']) ? floatval($_GET['lng']) : 106.8106;
+    $radiusKm = isset($_GET['radius_km']) ? floatval($_GET['radius_km']) : 50.0;
+    if ($radiusKm <= 0 || $radiusKm > 150) $radiusKm = 50.0;
+
+    $calcHaversine = function ($lat1, $lon1, $lat2, $lon2) {
+        $R = 6371.0;
+        $dLat = deg2rad($lat2 - $lat1);
+        $dLon = deg2rad($lon2 - $lon1);
+        $a = sin($dLat / 2) * sin($dLat / 2) +
+             cos(deg2rad($lat1)) * cos(deg2rad($lat2)) *
+             sin($dLon / 2) * sin($dLon / 2);
+        return $R * 2 * atan2(sqrt($a), sqrt(1 - $a));
+    };
+
+    $detectCat = function ($carModel) {
+        $m = strtolower((string)$carModel);
+        if (strpos($m, 'hiace') !== false || strpos($m, 'elf') !== false || strpos($m, 'premio') !== false) return 'hiace';
+        if (strpos($m, 'innova') !== false || strpos($m, 'zenix') !== false || strpos($m, 'reborn') !== false) return 'innova';
+        return 'avanza';
+    };
+
+    $rawDrivers = [];
+    if ($pdo) {
+        try {
+            $stmt = $pdo->query("
+                SELECT car_model, car_color, rating, current_lat, current_lng, balance, is_super_admin
+                FROM drivers
+                WHERE is_online = 1
+                  AND current_lat IS NOT NULL AND current_lat != 0
+                  AND current_lng IS NOT NULL AND current_lng != 0
+            ");
+            $rawDrivers = $stmt->fetchAll() ?: [];
+        } catch (Throwable $e) {
+            $rawDrivers = [];
+        }
+    }
+
+    $nearby = [];
+    $byCategory = [
+        'avanza' => ['count' => 0, 'nearest_km' => null, 'eta_min' => null],
+        'innova' => ['count' => 0, 'nearest_km' => null, 'eta_min' => null],
+        'hiace'  => ['count' => 0, 'nearest_km' => null, 'eta_min' => null]
+    ];
+
+    foreach ($rawDrivers as $d) {
+        $dLat = floatval($d['current_lat'] ?? 0);
+        $dLng = floatval($d['current_lng'] ?? 0);
+        if ($dLat == 0 && $dLng == 0) continue;
+
+        $dist = round($calcHaversine($lat, $lng, $dLat, $dLng), 1);
+        if ($dist > $radiusKm) continue;
+
+        $cat = $detectCat($d['car_model'] ?? '');
+        // Estimasi waktu jemput (asumsi kecepatan rata-rata kota ~28 km/jam, minimal 4 menit)
+        $etaMin = max(4, (int)round(($dist / 28.0) * 60));
+
+        $nearby[] = [
+            'lat'          => $dLat,
+            'lng'          => $dLng,
+            'car_category' => $cat,
+            'car_model'    => (string)($d['car_model'] ?? 'Toyota Avanza'),
+            'car_color'    => (string)($d['car_color'] ?? ''),
+            'rating'       => floatval($d['rating'] ?? 4.9),
+            'distance_km'  => $dist,
+            'eta_min'      => $etaMin
+        ];
+    }
+
+    // Smart Tie-Breaker: urutkan dari jarak terdekat, jika jarak sama utamakan rating tertinggi
+    usort($nearby, function ($a, $b) {
+        if ($a['distance_km'] == $b['distance_km']) {
+            return ($b['rating'] <=> $a['rating']);
+        }
+        return ($a['distance_km'] <=> $b['distance_km']);
+    });
+
+    foreach ($nearby as $n) {
+        $c = $n['car_category'];
+        $byCategory[$c]['count']++;
+        if ($byCategory[$c]['nearest_km'] === null || $n['distance_km'] < $byCategory[$c]['nearest_km']) {
+            $byCategory[$c]['nearest_km'] = $n['distance_km'];
+            $byCategory[$c]['eta_min'] = $n['eta_min'];
+        }
+    }
+
+    sendJson([
+        'success'      => true,
+        'total_online' => count($nearby),
+        'radius_km'    => $radiusKm,
+        'by_category'  => $byCategory,
+        'drivers'      => array_slice($nearby, 0, 20)
+    ]);
+}
+
 sendJson(['success' => false, 'message' => 'Action tidak dikenali'], 404);
