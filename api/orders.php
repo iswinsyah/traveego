@@ -21,6 +21,117 @@ function generateTrackingCode() {
 // Flat-file Store Helpers (Tahan banting jika MySQL belum terkoneksi di hosting)
 $ordersStoreFile = __DIR__ . '/../data/orders_store.json';
 $rejectionsFile  = __DIR__ . '/../data/order_rejections.json';
+$commLogFile     = __DIR__ . '/../data/order_commissions.json';
+
+function getCommLog() {
+    global $commLogFile;
+    if (file_exists($commLogFile)) {
+        return json_decode(@file_get_contents($commLogFile), true) ?: [];
+    }
+    return [];
+}
+
+function saveCommLog($data) {
+    global $commLogFile;
+    @file_put_contents($commLogFile, json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
+}
+
+/**
+ * STANDAR GRAB / GOCAR: Potong komisi 10% SEKALI SAJA saat deal (ACCEPTED).
+ * Idempotent: dijamin tidak akan pernah terpotong 2 kali.
+ */
+function deductCommissionOnce($pdo, $ordData, $driverId) {
+    if (!$pdo || !$ordData || $driverId <= 0 || $driverId == 999) return 0;
+    $trxKey = (string)($ordData['tracking_code'] ?? $ordData['id'] ?? '');
+    if ($trxKey === '') return 0;
+
+    $log = getCommLog();
+    if (isset($log[$trxKey]) && ($log[$trxKey]['status'] ?? '') === 'DEDUCTED' && intval($log[$trxKey]['driver_id'] ?? 0) === intval($driverId)) {
+        return 0; // Sudah dipotong sebelumnya
+    }
+
+    $commAmount = floatval($ordData['commission_amount'] ?? 0);
+    if ($commAmount <= 0) $commAmount = floatval($ordData['admin_commission'] ?? 0);
+    if ($commAmount <= 0) $commAmount = floatval($ordData['total_fare'] ?? 0) * 0.10;
+    if ($commAmount <= 0) return 0;
+
+    try {
+        $pdo->prepare("UPDATE drivers SET balance = GREATEST(0, balance - ?) WHERE id = ?")->execute([$commAmount, $driverId]);
+
+        recordLedgerEntry(
+            'IN',
+            'KOMISI_ORDER',
+            $commAmount,
+            "Potongan komisi otomatis saat deal (ACCEPTED) Order {$trxKey} (Tamu: " . ($ordData['customer_name'] ?? '-') . "). Standar Grab/GoCar.",
+            $driverId,
+            $ordData['id'] ?? null,
+            $trxKey,
+            'SYSTEM_AUTO'
+        );
+
+        try {
+            $pdo->prepare("
+                INSERT INTO commission_settlements (order_id, driver_id, amount, bank_sender, sender_name, status, verified_at, created_at)
+                VALUES (?, ?, ?, 'SALDO_DEPOSIT', 'Potong Saldo Otomatis (Deal)', 'VERIFIED_PAID', NOW(), NOW())
+                ON DUPLICATE KEY UPDATE status = 'VERIFIED_PAID', verified_at = NOW(), bank_sender = 'SALDO_DEPOSIT'
+            ")->execute([$ordData['id'] ?? 0, $driverId, $commAmount]);
+        } catch (Throwable $e2) {}
+
+        $log[$trxKey] = [
+            'order_id'    => $ordData['id'] ?? null,
+            'driver_id'   => intval($driverId),
+            'amount'      => $commAmount,
+            'status'      => 'DEDUCTED',
+            'deducted_at' => date('Y-m-d H:i:s')
+        ];
+        saveCommLog($log);
+        return $commAmount;
+    } catch (Throwable $e) {
+        return 0;
+    }
+}
+
+/**
+ * AUTO-REFUND 100% komisi jika order dibatalkan / di-reopen sebelum perjalanan selesai.
+ */
+function refundCommissionIfDeducted($pdo, $orderKey, $driverId, $reason = 'Order batal / re-assign') {
+    if (!$pdo || $driverId <= 0 || $driverId == 999) return 0;
+    $log = getCommLog();
+    $matchedKey = null;
+
+    foreach ($log as $k => $entry) {
+        if (((string)$k === (string)$orderKey || (string)($entry['order_id'] ?? '') === (string)$orderKey)
+            && intval($entry['driver_id'] ?? 0) === intval($driverId)
+            && ($entry['status'] ?? '') === 'DEDUCTED') {
+            $matchedKey = $k;
+            break;
+        }
+    }
+    if ($matchedKey === null) return 0;
+
+    $amount = floatval($log[$matchedKey]['amount'] ?? 0);
+    if ($amount <= 0) return 0;
+
+    try {
+        $pdo->prepare("UPDATE drivers SET balance = balance + ? WHERE id = ?")->execute([$amount, $driverId]);
+        recordLedgerEntry(
+            'OUT',
+            'REFUND_KOMISI',
+            $amount,
+            "Auto-refund komisi Order {$matchedKey} ke saldo sopir ({$reason}).",
+            $driverId,
+            $log[$matchedKey]['order_id'] ?? null,
+            $matchedKey,
+            'SYSTEM_AUTO'
+        );
+        $log[$matchedKey]['status'] = 'REFUNDED';
+        $log[$matchedKey]['refunded_at'] = date('Y-m-d H:i:s');
+        saveCommLog($log);
+        return $amount;
+    } catch (Throwable $e) {
+        return 0;
+    }
+}
 
 function getOrderRejections() {
     global $rejectionsFile;
@@ -372,6 +483,8 @@ if ($action === 'reopen') {
     try {
         addOrderRejection($orderId, $driverId);
         if ($pdo) {
+            // Auto-refund komisi jika sudah terpotong saat ACCEPT
+            $refunded = refundCommissionIfDeducted($pdo, $orderId, $driverId, $reason);
             try {
                 $stmt = $pdo->prepare("
                     UPDATE orders
@@ -490,6 +603,9 @@ if ($action === 'accept') {
                 $orderStmt->execute([$orderId, $orderId]);
                 $order = $orderStmt->fetch();
 
+                // STANDAR GRAB / GOCAR: Langsung potong komisi 10% dari saldo deposit begitu deal (ACCEPTED)
+                $deductedComm = deductCommissionOnce($pdo, $order, $driverId);
+
                 if ($driverId != 999 && !empty($order['customer_phone'])) {
                     $clean = preg_replace('/[^0-9]/', '', $order['customer_phone']);
                     $order['customer_phone_masked'] = (strlen($clean) >= 8) ? (substr($clean, 0, 4) . '-****-' . substr($clean, -4)) : '0812-****-4321';
@@ -498,7 +614,10 @@ if ($action === 'accept') {
 
                 sendJson([
                     'success' => true,
-                    'message' => 'Selamat! Anda memenangkan lelang order ini.',
+                    'commission_deducted' => $deductedComm,
+                    'message' => $deductedComm > 0
+                        ? 'Selamat! Order berhasil diambil. Saldo komisi Rp ' . number_format($deductedComm, 0, ',', '.') . ' otomatis terpotong.'
+                        : 'Selamat! Anda memenangkan lelang order ini.',
                     'data' => $order
                 ]);
             } else {
@@ -594,48 +713,25 @@ if ($action === 'status') {
             $stmt = $pdo->prepare($sql);
             $stmt->execute([$newStatus, $orderId, $orderId, $driverId]);
 
-            // PEMBUKUAN OTOMATIS SAAT PELAYANAN KE PELANGGAN DITUNAIKAN (COMPLETED)
+            // PEMBUKUAN OTOMATIS (STANDAR GRAB / GOCAR):
+            // - COMPLETED: idempotent guard (tidak akan potong 2x jika sudah terpotong saat ACCEPTED)
+            // - CANCELLED: auto-refund 100% komisi kembali ke saldo sopir
             if ($newStatus === 'COMPLETED') {
                 try {
                     $ordStmt = $pdo->prepare("SELECT * FROM orders WHERE id = ? OR tracking_code = ?");
                     $ordStmt->execute([$orderId, $orderId]);
                     $ordData = $ordStmt->fetch();
-
                     if ($ordData) {
-                        $commAmount = floatval($ordData['commission_amount'] ?? 0);
-                        if ($commAmount <= 0) {
-                            $commAmount = floatval($ordData['admin_commission'] ?? 0);
-                        }
-                        if ($commAmount <= 0) {
-                            $commAmount = floatval($ordData['total_fare'] ?? 0) * 0.10; // Default 10%
-                        }
-
-                        if ($commAmount > 0 && $driverId > 0 && $driverId != 999) {
-                            // 1. Potong saldo deposit mitra sopir
-                            $pdo->prepare("UPDATE drivers SET balance = GREATEST(0, balance - ?) WHERE id = ?")->execute([$commAmount, $driverId]);
-
-                            // 2. Masukkan ke Buku Kas Platform (Pemasukan Kas Komisi)
-                            recordLedgerEntry(
-                                'IN',
-                                'KOMISI_ORDER',
-                                $commAmount,
-                                "Pemasukan Komisi Platform Order {$ordData['tracking_code']} (Pelayanan tamu {$ordData['customer_name']} selesai). Saldo dipotong otomatis dari deposit driver.",
-                                $driverId,
-                                $ordData['id'],
-                                $ordData['tracking_code'],
-                                'SYSTEM_AUTO'
-                            );
-
-                            // 3. Update atau Insert status setoran menjadi LUNAS
-                            $pdo->prepare("
-                                INSERT INTO commission_settlements (order_id, driver_id, amount, bank_sender, sender_name, status, verified_at, created_at)
-                                VALUES (?, ?, ?, 'SALDO_DEPOSIT', 'Potong Saldo Otomatis', 'VERIFIED_PAID', NOW(), NOW())
-                                ON DUPLICATE KEY UPDATE status = 'VERIFIED_PAID', verified_at = NOW()
-                            ")->execute([$ordData['id'], $driverId, $commAmount]);
-                        }
+                        deductCommissionOnce($pdo, $ordData, $driverId);
                     }
                 } catch (Throwable $deductErr) {
                     error_log("Gagal potong saldo completed: " . $deductErr->getMessage());
+                }
+            } elseif ($newStatus === 'CANCELLED') {
+                try {
+                    refundCommissionIfDeducted($pdo, $orderId, $driverId, 'Order dibatalkan (CANCELLED)');
+                } catch (Throwable $refErr) {
+                    error_log("Gagal refund saldo cancelled: " . $refErr->getMessage());
                 }
             }
 
