@@ -710,8 +710,8 @@
 
     // INISIALISASI PETA LEAFLET (100% OPENSTREETMAP)
     const map = L.map('bookingMap', { zoomControl: true }).setView([-6.45, 107.15], 9);
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-        attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap contributors',
         maxZoom: 19
     }).addTo(map);
 
