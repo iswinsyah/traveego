@@ -789,6 +789,16 @@ if ($action === 'settle') {
 
     try {
         if ($pdo) {
+            // Auto-refund 100% komisi ke sopir jika penumpang membatalkan pesanan
+            try {
+                $stC = $pdo->prepare("SELECT driver_id, tracking_code FROM orders WHERE id = ? OR tracking_code = ?");
+                $stC->execute([$orderId, $orderId]);
+                $ordC = $stC->fetch();
+                if ($ordC && !empty($ordC['driver_id'])) {
+                    refundCommissionIfDeducted($pdo, $ordC['tracking_code'] ?: $orderId, intval($ordC['driver_id']), "Batal Penumpang: {$reason}");
+                }
+            } catch (Throwable $refC) {}
+
             $stmt = $pdo->prepare("
                 INSERT INTO commission_settlements (
                     order_id, driver_id, amount, bank_sender, sender_name, proof_image, status
@@ -946,6 +956,9 @@ if ($action === 'release_order' || $action === 'emergency_relist') {
 
     try {
         if ($pdo) {
+            // Auto-refund 100% komisi ke sopir jika dilepas/oper darurat sebelum perjalanan selesai
+            refundCommissionIfDeducted($pdo, $orderId, $driverId, "Oper Darurat: {$reason}");
+            addOrderRejection($orderId, $driverId);
             // Attempt to update with emergency details
             try {
                 $stmt = $pdo->prepare("
@@ -1017,6 +1030,16 @@ if ($action === 'cancel_by_customer') {
 
     try {
         if ($pdo) {
+            // Auto-refund 100% komisi ke sopir jika penumpang membatalkan pesanan
+            try {
+                $stC = $pdo->prepare("SELECT driver_id, tracking_code FROM orders WHERE id = ? OR tracking_code = ?");
+                $stC->execute([$orderId, $orderId]);
+                $ordC = $stC->fetch();
+                if ($ordC && !empty($ordC['driver_id'])) {
+                    refundCommissionIfDeducted($pdo, $ordC['tracking_code'] ?: $orderId, intval($ordC['driver_id']), "Batal Penumpang: {$reason}");
+                }
+            } catch (Throwable $refC) {}
+
             $stmt = $pdo->prepare("
                 UPDATE orders 
                 SET status = 'CANCELLED', 
