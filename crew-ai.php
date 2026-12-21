@@ -1,4 +1,5 @@
 <?php
+// Dropoff.id Crew AI Control Center (Force FTP Re-Sync)
 require_once __DIR__ . '/config.php';
 
 startAdminSession();
