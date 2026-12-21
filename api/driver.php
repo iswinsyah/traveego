@@ -754,4 +754,138 @@ if ($action === 'nearby') {
     ]);
 }
 
+// =========================================================================
+// 10. JADWAL STANDBY SOPIR (UNTUK KEPASTIAN ORDER TERJADWAL DI /pesan)
+// =========================================================================
+$standbyFile = __DIR__ . '/../data/driver_standby.json';
+
+function loadStandbySlots($standbyFile) {
+    if (!file_exists($standbyFile)) return [];
+    $all = json_decode(@file_get_contents($standbyFile), true) ?: [];
+    // Otomatis bersihkan jadwal yang tanggalnya sudah lewat kemarin
+    $today = date('Y-m-d');
+    return array_values(array_filter($all, function($s) use ($today) {
+        return !empty($s['date']) && $s['date'] >= $today;
+    }));
+}
+
+function saveStandbySlots($standbyFile, $slots) {
+    $dir = dirname($standbyFile);
+    if (!is_dir($dir)) @mkdir($dir, 0755, true);
+    return @file_put_contents($standbyFile, json_encode(array_values($slots), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
+}
+
+function classifyStandbyCar($carModel) {
+    $m = strtolower((string)$carModel);
+    if (strpos($m, 'hiace') !== false || strpos($m, 'elf') !== false || strpos($m, 'premio') !== false) return 'hiace';
+    if (strpos($m, 'innova') !== false || strpos($m, 'zenix') !== false || strpos($m, 'reborn') !== false) return 'innova';
+    return 'avanza';
+}
+
+// 10a. SIMPAN JADWAL STANDBY SOPIR
+if ($action === 'standby_save') {
+    $input = json_decode(file_get_contents('php://input'), true) ?? $_POST;
+    $driverId = intval($input['driver_id'] ?? 0);
+    $date     = trim((string)($input['date'] ?? ''));
+    $start    = trim((string)($input['start_time'] ?? '04:00'));
+    $end      = trim((string)($input['end_time'] ?? '12:00'));
+    $area     = trim((string)($input['area'] ?? 'Jakarta & Jabodetabek'));
+    $carModel = trim((string)($input['car_model'] ?? 'Toyota Innova Reborn'));
+    $drvName  = trim((string)($input['driver_name'] ?? 'Mitra Sopir'));
+
+    if ($driverId <= 0 || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
+        sendJson(['success' => false, 'message' => 'driver_id dan tanggal (YYYY-MM-DD) wajib valid'], 400);
+    }
+
+    $slots = loadStandbySlots($standbyFile);
+    $slotId = 'STB-' . $driverId . '-' . str_replace('-', '', $date) . '-' . substr(md5($start . $end . $area), 0, 5);
+
+    // Hindari duplikat slot persis sama
+    $slots = array_values(array_filter($slots, fn($s) => ($s['id'] ?? '') !== $slotId));
+    $slots[] = [
+        'id'           => $slotId,
+        'driver_id'    => $driverId,
+        'driver_name'  => $drvName,
+        'car_model'    => $carModel,
+        'car_category' => classifyStandbyCar($carModel),
+        'date'         => $date,
+        'start_time'   => substr($start, 0, 5),
+        'end_time'     => substr($end, 0, 5),
+        'area'         => $area,
+        'created_at'   => date('Y-m-d H:i:s')
+    ];
+
+    usort($slots, fn($a, $b) => strcmp(($a['date'] . $a['start_time']), ($b['date'] . $b['start_time'])));
+    saveStandbySlots($standbyFile, $slots);
+
+    sendJson(['success' => true, 'message' => 'Jadwal standby berhasil disimpan!', 'slot_id' => $slotId]);
+}
+
+// 10b. DAFTAR JADWAL STANDBY MILIK SOPIR
+if ($action === 'standby_list') {
+    $driverId = intval($_GET['driver_id'] ?? 0);
+    $slots = loadStandbySlots($standbyFile);
+    if ($driverId > 0) {
+        $slots = array_values(array_filter($slots, fn($s) => intval($s['driver_id'] ?? 0) === $driverId));
+    }
+    sendJson(['success' => true, 'data' => $slots]);
+}
+
+// 10c. HAPUS JADWAL STANDBY SOPIR
+if ($action === 'standby_delete') {
+    $input = json_decode(file_get_contents('php://input'), true) ?? $_POST;
+    $driverId = intval($input['driver_id'] ?? 0);
+    $slotId   = trim((string)($input['slot_id'] ?? ''));
+
+    $slots = loadStandbySlots($standbyFile);
+    $slots = array_values(array_filter($slots, function($s) use ($driverId, $slotId) {
+        if (($s['id'] ?? '') === $slotId && ($driverId <= 0 || intval($s['driver_id'] ?? 0) === $driverId)) {
+            return false;
+        }
+        return true;
+    }));
+    saveStandbySlots($standbyFile, $slots);
+    sendJson(['success' => true, 'message' => 'Jadwal standby dihapus.']);
+}
+
+// 10d. CEK KETERSEDIAAN ARMADA STANDBY UNTUK TANGGAL & JAM TERTENTU (PUBLIK /pesan - TANPA PII)
+if ($action === 'standby_available') {
+    $date = trim((string)($_GET['date'] ?? date('Y-m-d', strtotime('+1 day'))));
+    $time = substr(trim((string)($_GET['time'] ?? '07:00')), 0, 5);
+
+    $slots = loadStandbySlots($standbyFile);
+    $byCat = [
+        'avanza' => ['count' => 0, 'areas' => []],
+        'innova' => ['count' => 0, 'areas' => []],
+        'hiace'  => ['count' => 0, 'areas' => []]
+    ];
+    $seenDrivers = [];
+
+    foreach ($slots as $s) {
+        if (($s['date'] ?? '') !== $date) continue;
+        $st = $s['start_time'] ?? '00:00';
+        $en = $s['end_time'] ?? '23:59';
+        if ($time >= $st && $time <= $en) {
+            $cat = $s['car_category'] ?? classifyStandbyCar($s['car_model'] ?? '');
+            $dKey = $cat . '_' . ($s['driver_id'] ?? '');
+            if (isset($seenDrivers[$dKey])) continue;
+            $seenDrivers[$dKey] = true;
+
+            $byCat[$cat]['count']++;
+            if (!empty($s['area']) && !in_array($s['area'], $byCat[$cat]['areas'], true)) {
+                $byCat[$cat]['areas'][] = $s['area'];
+            }
+        }
+    }
+
+    $totalStandby = $byCat['avanza']['count'] + $byCat['innova']['count'] + $byCat['hiace']['count'];
+    sendJson([
+        'success'       => true,
+        'date'          => $date,
+        'time'          => $time,
+        'total_standby' => $totalStandby,
+        'by_category'   => $byCat
+    ]);
+}
+
 sendJson(['success' => false, 'message' => 'Action tidak dikenali'], 404);

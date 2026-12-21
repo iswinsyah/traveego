@@ -489,6 +489,8 @@
                 </div>
             </div>
 
+            <div id="scheduledCountdownBanner" style="display:none; margin-top:12px; padding:10px 14px; border-radius:12px; background:#EFF6FF; border:1px solid #BFDBFE; color:#1E40AF; font-size:12.5px; font-weight:700;"></div>
+
             <div class="stepper">
                 <div class="step-item step-active" id="step1">
                     <div class="step-circle">1</div>
@@ -778,6 +780,27 @@
                     map.setView([lat, lng], 14);
                 } else {
                     driverMarker.setLatLng([lat, lng]);
+                }
+            }
+
+            // Tampilkan Hitung Mundur jika Order Terjadwal di Masa Depan
+            const cdBanner = document.getElementById('scheduledCountdownBanner');
+            if (cdBanner && order.pickup_datetime && order.status !== 'COMPLETED' && order.status !== 'CANCELLED') {
+                const targetMs = new Date(String(order.pickup_datetime).replace(' ', 'T')).getTime();
+                const diffMs = targetMs - Date.now();
+                if (!isNaN(diffMs) && diffMs > 10 * 60000) {
+                    const totalMin = Math.floor(diffMs / 60000);
+                    const days = Math.floor(totalMin / 1440);
+                    const hrs = Math.floor((totalMin % 1440) / 60);
+                    const mins = totalMin % 60;
+                    const parts = [];
+                    if (days > 0) parts.push(`${days} hari`);
+                    if (hrs > 0) parts.push(`${hrs} jam`);
+                    parts.push(`${mins} menit lagi`);
+                    cdBanner.style.display = 'block';
+                    cdBanner.innerHTML = `⏳ <b>Penjemputan Terjadwal:</b> ${order.pickup_datetime} WIB (${parts.join(' ')})`;
+                } else {
+                    cdBanner.style.display = 'none';
                 }
             }
 

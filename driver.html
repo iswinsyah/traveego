@@ -1218,6 +1218,53 @@
                         <p style="font-size: 12px; margin-top: 4px;">Tetap standby, orderan dari web Google Rank 1 akan muncul di sini secara otomatis.</p>
                     </div>
                 </div>
+
+                <!-- KARTU JADWAL STANDBY SOPIR (UNTUK ORDER TERJADWAL) -->
+                <div style="margin-top: 18px; background: #FFFFFF; border: 1.5px solid #CBD5E1; border-radius: 18px; padding: 16px; box-shadow: 0 4px 16px rgba(15,23,42,0.04);">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                        <div style="font-size: 14.5px; font-weight: 800; color: #0F172A;">📅 Jadwal Standby Saya</div>
+                        <span style="font-size: 10.5px; background: #DBEAFE; color: #1E40AF; padding: 3px 8px; border-radius: 999px; font-weight: 800;">Prioritas Order Terjadwal</span>
+                    </div>
+                    <p style="font-size: 12px; color: #64748B; margin-bottom: 12px; line-height: 1.45;">
+                        Isi jadwal kapan Anda siap narik (misal besok subuh/pagi) agar konsumen di web langsung melihat kesiapan unit Anda!
+                    </p>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px;">
+                        <div>
+                            <label style="font-size: 11px; font-weight: 700; color: #334155;">Tanggal</label>
+                            <input type="date" id="standbyDateInput" style="width:100%; height:36px; border:1px solid #CBD5E1; border-radius:8px; padding:0 8px; font-size:12.5px; font-weight:600;">
+                        </div>
+                        <div>
+                            <label style="font-size: 11px; font-weight: 700; color: #334155;">Area Standby</label>
+                            <select id="standbyAreaInput" style="width:100%; height:36px; border:1px solid #CBD5E1; border-radius:8px; padding:0 8px; font-size:12px; font-weight:600;">
+                                <option value="Jakarta & Jabodetabek">Jakarta &amp; Jabodetabek</option>
+                                <option value="Bandara Soetta & Halim">Bandara Soetta &amp; Halim</option>
+                                <option value="Bandung Raya">Bandung Raya</option>
+                                <option value="Bogor & Puncak">Bogor &amp; Puncak</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px;">
+                        <div>
+                            <label style="font-size: 11px; font-weight: 700; color: #334155;">Dari Jam (WIB)</label>
+                            <input type="time" id="standbyStartInput" value="03:00" style="width:100%; height:36px; border:1px solid #CBD5E1; border-radius:8px; padding:0 8px; font-size:12.5px; font-weight:600;">
+                        </div>
+                        <div>
+                            <label style="font-size: 11px; font-weight: 700; color: #334155;">Sampai Jam (WIB)</label>
+                            <input type="time" id="standbyEndInput" value="12:00" style="width:100%; height:36px; border:1px solid #CBD5E1; border-radius:8px; padding:0 8px; font-size:12.5px; font-weight:600;">
+                        </div>
+                    </div>
+                    <div style="display:flex; flex-wrap:wrap; gap:5px; margin-bottom: 10px;">
+                        <button type="button" onclick="setStandbyShift('03:00','07:00')" style="font-size:11px; padding:4px 9px; border-radius:999px; border:1px solid #CBD5E1; background:#F8FAFC; font-weight:700; cursor:pointer;">🌅 Subuh (03–07)</button>
+                        <button type="button" onclick="setStandbyShift('07:00','12:00')" style="font-size:11px; padding:4px 9px; border-radius:999px; border:1px solid #CBD5E1; background:#F8FAFC; font-weight:700; cursor:pointer;">☀️ Pagi (07–12)</button>
+                        <button type="button" onclick="setStandbyShift('12:00','17:00')" style="font-size:11px; padding:4px 9px; border-radius:999px; border:1px solid #CBD5E1; background:#F8FAFC; font-weight:700; cursor:pointer;">🌤️ Siang (12–17)</button>
+                        <button type="button" onclick="setStandbyShift('17:00','23:00')" style="font-size:11px; padding:4px 9px; border-radius:999px; border:1px solid #CBD5E1; background:#F8FAFC; font-weight:700; cursor:pointer;">🌙 Malam (17–23)</button>
+                        <button type="button" onclick="setStandbyShift('00:00','23:59')" style="font-size:11px; padding:4px 9px; border-radius:999px; border:1px solid #CBD5E1; background:#F8FAFC; font-weight:700; cursor:pointer;">⚡ Full Day</button>
+                    </div>
+                    <button type="button" onclick="saveMyStandbySchedule()" style="width:100%; height:40px; border:none; border-radius:10px; background:#0B4FD8; color:#FFF; font-weight:800; font-size:13px; cursor:pointer;">
+                        💾 Simpan Jadwal Standby
+                    </button>
+                    <div id="myStandbyList" style="margin-top: 12px; font-size: 12px; color: #64748B;">Belum ada jadwal standby tersimpan.</div>
+                </div>
             </div>
 
             <!-- TAB 2: TRIP AKTIF (COCKPIT PERJALANAN) -->
@@ -2377,6 +2424,93 @@
                 openTopUpModal();
             }
         }
+
+        // ============================================================
+        // JADWAL STANDBY SOPIR (ORDER TERJADWAL)
+        // ============================================================
+        function initStandbyDefaultDate() {
+            const inp = document.getElementById('standbyDateInput');
+            if (inp && !inp.value) {
+                const tmr = new Date(Date.now() + 86400000);
+                inp.min = new Date().toISOString().split('T')[0];
+                inp.value = tmr.toISOString().split('T')[0];
+            }
+        }
+
+        function setStandbyShift(start, end) {
+            const s = document.getElementById('standbyStartInput');
+            const e = document.getElementById('standbyEndInput');
+            if (s) s.value = start;
+            if (e) e.value = end;
+        }
+
+        async function loadMyStandbySchedules() {
+            initStandbyDefaultDate();
+            const listEl = document.getElementById('myStandbyList');
+            if (!listEl || !currentDriver || !currentDriver.id) return;
+            try {
+                const res = await fetch(`/api/driver.php?action=standby_list&driver_id=${currentDriver.id}&_t=${Date.now()}`);
+                const data = await res.json();
+                const items = data.data || [];
+                if (items.length === 0) {
+                    listEl.innerHTML = '<div style="text-align:center; padding:8px; color:#94A3B8;">Belum ada jadwal standby aktif.</div>';
+                    return;
+                }
+                listEl.innerHTML = items.map(it => `
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px 10px; background:#F8FAFC; border:1px solid #E2E8F0; border-radius:10px; margin-bottom:6px;">
+                        <div>
+                            <div style="font-weight:800; color:#0F172A;">📅 ${it.date} &bull; ${it.start_time}–${it.end_time} WIB</div>
+                            <div style="font-size:11px; color:#475569;">📍 ${it.area} &bull; ${it.car_model}</div>
+                        </div>
+                        <button type="button" onclick="deleteStandbySlot('${it.id}')" style="background:#FEE2E2; color:#DC2626; border:none; border-radius:7px; padding:5px 9px; font-size:11px; font-weight:800; cursor:pointer;">Hapus</button>
+                    </div>
+                `).join('');
+            } catch (e) {}
+        }
+
+        async function saveMyStandbySchedule() {
+            if (!currentDriver || !currentDriver.id) return;
+            const date = document.getElementById('standbyDateInput')?.value;
+            const start_time = document.getElementById('standbyStartInput')?.value || '03:00';
+            const end_time = document.getElementById('standbyEndInput')?.value || '12:00';
+            const area = document.getElementById('standbyAreaInput')?.value || 'Jakarta & Jabodetabek';
+            if (!date) { alert('Silakan pilih tanggal standby.'); return; }
+
+            try {
+                const res = await fetch('/api/driver.php?action=standby_save', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        driver_id: currentDriver.id,
+                        driver_name: currentDriver.name || 'Mitra Sopir',
+                        car_model: currentDriver.car_model || 'Toyota Innova Reborn',
+                        date, start_time, end_time, area
+                    })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    alert('✅ Jadwal standby tersimpan! Konsumen di /pesan sekarang bisa melihat kesiapan armada Anda.');
+                    loadMyStandbySchedules();
+                } else {
+                    alert('⚠️ ' + (data.message || 'Gagal menyimpan jadwal standby.'));
+                }
+            } catch (e) { alert('❌ Gagal terhubung ke server.'); }
+        }
+
+        async function deleteStandbySlot(slotId) {
+            if (!currentDriver || !currentDriver.id) return;
+            await fetch('/api/driver.php?action=standby_delete', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ driver_id: currentDriver.id, slot_id: slotId })
+            });
+            loadMyStandbySchedules();
+        }
+
+        window.addEventListener('load', () => {
+            initStandbyDefaultDate();
+            setTimeout(loadMyStandbySchedules, 1200);
+        });
 
         // TOLAK / LEWATI PENAWARAN ORDER (OTOMATIS DITERUSKAN KE SOPIR TERDEKAT LAINNYA)
         async function rejectOrder(orderId, trackingCode) {

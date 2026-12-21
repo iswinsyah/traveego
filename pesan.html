@@ -746,14 +746,37 @@
         const statusEl = document.getElementById('radarLiveStatus');
         if (bookingMode !== 'NOW') {
             clearNearbyMarkers();
-            if (statusEl) statusEl.innerText = '📅 Mode Terjadwal — Unit disiapkan sesuai jam jemput';
-            ['avanza', 'innova', 'hiace'].forEach(k => {
-                const el = document.getElementById('nearby-' + k);
-                if (el) {
-                    el.style.color = '#0B4FD8';
-                    el.innerText = '📅 Siap dijadwalkan — Prioritas penjemputan tepat waktu';
+            const dVal = document.getElementById('pickupDate')?.value || tomorrowStr;
+            const tVal = document.getElementById('pickupTime')?.value || '07:00';
+            if (statusEl) statusEl.innerText = `📅 Mengecek unit standby untuk ${dVal} jam ${tVal} WIB...`;
+            try {
+                const res = await fetch(`/api/driver.php?action=standby_available&date=${encodeURIComponent(dVal)}&time=${encodeURIComponent(tVal)}`);
+                const sData = await res.json();
+                if (sData.success) {
+                    const tot = sData.total_standby || 0;
+                    if (statusEl) {
+                        statusEl.innerText = tot > 0
+                            ? `🟢 ${tot} unit standby siap di jadwal ${dVal}, ${tVal} WIB`
+                            : `📅 Jadwal ${dVal}, ${tVal} WIB — Siaga 24 Jam (Prioritas Radar & Admin)`;
+                    }
+                    const byCat = sData.by_category || {};
+                    ['avanza', 'innova', 'hiace'].forEach(k => {
+                        const el = document.getElementById('nearby-' + k);
+                        if (!el) return;
+                        const info = byCat[k];
+                        if (info && info.count > 0) {
+                            el.style.color = '#16A34A';
+                            const areaStr = (info.areas && info.areas.length) ? ' • ' + info.areas.slice(0, 2).join(', ') : '';
+                            el.innerText = `🟢 ${info.count} unit standby di jadwal ini${areaStr} — Siap jemput tepat waktu`;
+                        } else {
+                            el.style.color = '#0B4FD8';
+                            el.innerText = '🔵 Siaga 24 Jam — Dicarikan mitra prioritas via Radar & Admin';
+                        }
+                    });
                 }
-            });
+            } catch (e) {
+                if (statusEl) statusEl.innerText = '📅 Mode Terjadwal — Unit disiapkan sesuai jam jemput';
+            }
             return;
         }
 
@@ -976,8 +999,8 @@
     bindAutocomplete('pickupInput', 'pickupSuggestions', 'pickup');
     bindAutocomplete('destInput', 'destSuggestions', 'dest');
 
-    document.getElementById('pickupDate')?.addEventListener('change', updateAllPrices);
-    document.getElementById('pickupTime')?.addEventListener('change', updateAllPrices);
+    document.getElementById('pickupDate')?.addEventListener('change', () => { updateAllPrices(); refreshNearbyDrivers(); });
+    document.getElementById('pickupTime')?.addEventListener('change', () => { updateAllPrices(); refreshNearbyDrivers(); });
 
     // SUBMIT PESANAN KE API/ORDERS.PHP
     window.submitBooking = async function(e) {

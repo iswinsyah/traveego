@@ -606,6 +606,32 @@ if ($action === 'accept') {
                 // STANDAR GRAB / GOCAR: Langsung potong komisi 10% dari saldo deposit begitu deal (ACCEPTED)
                 $deductedComm = deductCommissionOnce($pdo, $order, $driverId);
 
+                // NOTIFIKASI WHATSAPP OTOMATIS KE KONSUMEN (INFO SOPIR / SOPIR PENGGANTI)
+                if (!empty($order['customer_phone'])) {
+                    try {
+                        $drvStmt = $pdo->prepare("SELECT name, car_model, car_color, car_plate FROM drivers WHERE id = ?");
+                        $drvStmt->execute([$driverId]);
+                        $drvInfo = $drvStmt->fetch() ?: [];
+                        $dName  = $drvInfo['name'] ?? 'Mitra Sopir Dropoff.id';
+                        $dCar   = ($drvInfo['car_model'] ?? ($order['car_type'] ?? 'Mobil Privat')) . (!empty($drvInfo['car_color']) ? ' (' . $drvInfo['car_color'] . ')' : '');
+                        $dPlate = $drvInfo['car_plate'] ?? '-';
+                        $tCode  = $order['tracking_code'] ?? $orderId;
+                        $isRepl = (!empty($order['is_emergency']) && !empty($order['emergency_reason']));
+
+                        $headerTxt = $isRepl
+                            ? "🔄 *INFO SOPIR PENGGANTI DROPOFF.ID*"
+                            : "✅ *MITRA SOPIR DROPOFF.ID SIAP MENJEMPUT*";
+                        $waCustMsg = "{$headerTxt}\n\n"
+                            . "Kode Pesanan: *{$tCode}*\n"
+                            . "Nama Sopir: *{$dName}*\n"
+                            . "Armada: *{$dCar}*\n"
+                            . "Plat Nomor: *{$dPlate}*\n"
+                            . "Jadwal Jemput: " . ($order['pickup_datetime'] ?? 'Sekarang') . " WIB\n\n"
+                            . "📍 Pantau posisi sopir & koordinasi lewat In-App Chat di sini:\nhttps://dropoff.id/trip/{$tCode}";
+                        sendWhatsAppNotification($order['customer_phone'], $waCustMsg);
+                    } catch (Throwable $waErr) {}
+                }
+
                 if ($driverId != 999 && !empty($order['customer_phone'])) {
                     $clean = preg_replace('/[^0-9]/', '', $order['customer_phone']);
                     $order['customer_phone_masked'] = (strlen($clean) >= 8) ? (substr($clean, 0, 4) . '-****-' . substr($clean, -4)) : '0812-****-4321';
