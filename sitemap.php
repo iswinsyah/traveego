@@ -45,6 +45,12 @@ echo "    <lastmod>" . date('Y-m-d') . "</lastmod>\n";
 echo "    <changefreq>daily</changefreq>\n";
 echo "    <priority>0.9</priority>\n";
 echo "  </url>\n";
+echo "  <url>\n";
+echo "    <loc>{$baseUrl}/pesan</loc>\n";
+echo "    <lastmod>" . date('Y-m-d') . "</lastmod>\n";
+echo "    <changefreq>weekly</changefreq>\n";
+echo "    <priority>0.95</priority>\n";
+echo "  </url>\n";
 
 // 2. Landing Pages Rute
 foreach (sitemapListJson($pagesDir) as $pf) {

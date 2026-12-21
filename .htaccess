@@ -12,6 +12,9 @@ RewriteRule ^uploads/.*\.php$ - [F,L]
 # 1. Rute Live Tracking Pelanggan: /trip/TRX-XXXX
 RewriteRule ^trip/([A-Za-z0-9\-]+)/?$ trip.html?code=$1 [L,QSA]
 
+# 1b. Rute Halaman Booking / Pesan Mobil (Instan & Terjadwal): /pesan atau /booking
+RewriteRule ^(pesan|booking)/?$ pesan.html [L,QSA]
+
 # 2. Rute PWA Sopir: /driver
 RewriteRule ^driver/?$ driver.html [L]
 

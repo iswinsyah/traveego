@@ -1,0 +1,987 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pesan Mobil Drop-Off Privat (Instan &amp; Terjadwal) | Dropoff.id</title>
+    <meta name="description" content="Pesan mobil sewa drop-off privat Jakarta, Bandung, & Bandara Soekarno-Hatta sekarang juga atau jadwalkan untuk besok. 100% mobil privat All-In BBM & Tol, 0% DP bayar di tujuan.">
+    <link rel="canonical" href="https://dropoff.id/pesan">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+    <!-- Leaflet.js 100% Open Source (OpenStreetMap) -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <style>
+        :root {
+            --brand-blue: #0B4FD8;
+            --brand-blue-dark: #0739A1;
+            --brand-navy: #0F172A;
+            --brand-green: #16A34A;
+            --bg-page: #F1F5F9;
+            --border: #E2E8F0;
+            --text-body: #334155;
+            --text-muted: #64748B;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Plus Jakarta Sans', sans-serif; }
+        body { background: var(--bg-page); color: var(--text-body); min-height: 100vh; }
+
+        /* TOPBAR */
+        .topbar {
+            background: #FFFFFF;
+            border-bottom: 1px solid var(--border);
+            padding: 13px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+        }
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            text-decoration: none;
+            color: var(--brand-navy);
+            font-weight: 900;
+            font-size: 18px;
+        }
+        .topbar-right {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .nav-pill {
+            text-decoration: none;
+            color: var(--text-body);
+            font-size: 13px;
+            font-weight: 700;
+            padding: 7px 13px;
+            border-radius: 999px;
+            background: #F8FAFC;
+            border: 1px solid var(--border);
+            transition: all 0.2s;
+        }
+        .nav-pill:hover { border-color: var(--brand-blue); color: var(--brand-blue); }
+        .badge-0dp {
+            background: #DCFCE7;
+            color: #166534;
+            font-size: 12px;
+            font-weight: 800;
+            padding: 6px 12px;
+            border-radius: 999px;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        /* MAIN LAYOUT */
+        .booking-shell {
+            max-width: 1240px;
+            margin: 0 auto;
+            padding: 24px 20px 60px;
+            display: grid;
+            grid-template-columns: 1.15fr 0.85fr;
+            gap: 24px;
+            align-items: start;
+        }
+
+        .card {
+            background: #FFFFFF;
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 24px;
+            box-shadow: 0 8px 30px rgba(15, 23, 42, 0.05);
+        }
+
+        .page-title {
+            font-size: 22px;
+            font-weight: 900;
+            color: var(--brand-navy);
+            margin-bottom: 4px;
+            letter-spacing: -0.3px;
+        }
+        .page-sub {
+            font-size: 13.5px;
+            color: var(--text-muted);
+            margin-bottom: 20px;
+        }
+
+        /* MODE SWITCHER: SEKARANG VS JADWALKAN */
+        .mode-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+        .mode-btn {
+            border: 2px solid var(--border);
+            background: #F8FAFC;
+            border-radius: 14px;
+            padding: 14px 16px;
+            text-align: left;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .mode-btn:hover { border-color: #93C5FD; background: #EFF6FF; }
+        .mode-btn.active {
+            border-color: var(--brand-blue);
+            background: #EFF6FF;
+            box-shadow: 0 0 0 3px rgba(11, 79, 216, 0.12);
+        }
+        .mode-title {
+            font-size: 14.5px;
+            font-weight: 800;
+            color: var(--brand-navy);
+            display: flex;
+            align-items: center;
+            gap: 7px;
+        }
+        .mode-desc {
+            font-size: 12px;
+            color: var(--text-muted);
+            line-height: 1.4;
+        }
+
+        /* SCHEDULE PANEL */
+        .schedule-box {
+            display: none;
+            background: #F8FAFC;
+            border: 1px solid #CBD5E1;
+            border-radius: 14px;
+            padding: 14px 16px;
+            margin-bottom: 20px;
+        }
+        .schedule-box.show { display: block; }
+        .schedule-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 10px;
+        }
+        .quick-time-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+        .chip-btn {
+            background: #FFFFFF;
+            border: 1px solid #CBD5E1;
+            border-radius: 999px;
+            padding: 5px 11px;
+            font-size: 11.5px;
+            font-weight: 700;
+            color: var(--text-body);
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .chip-btn:hover { border-color: var(--brand-blue); color: var(--brand-blue); background: #EFF6FF; }
+
+        /* FORM CONTROLS */
+        .section-label {
+            font-size: 12px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--brand-blue);
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .field-group {
+            margin-bottom: 14px;
+            position: relative;
+        }
+        .field-label {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 12.5px;
+            font-weight: 700;
+            color: var(--brand-navy);
+            margin-bottom: 6px;
+        }
+        .gps-btn {
+            background: #EFF6FF;
+            color: var(--brand-blue);
+            border: 1px solid #BFDBFE;
+            border-radius: 999px;
+            padding: 3px 10px;
+            font-size: 11.5px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .gps-btn:hover { background: #DBEAFE; }
+        .text-input {
+            width: 100%;
+            height: 44px;
+            border-radius: 11px;
+            border: 1.5px solid #CBD5E1;
+            padding: 0 14px;
+            font-size: 13.5px;
+            font-weight: 600;
+            color: var(--brand-navy);
+            background: #FFFFFF;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        .text-input:focus {
+            border-color: var(--brand-blue);
+            box-shadow: 0 0 0 3px rgba(11, 79, 216, 0.1);
+        }
+        .suggestions-dropdown {
+            display: none;
+            position: absolute;
+            top: 72px;
+            left: 0;
+            right: 0;
+            background: #FFFFFF;
+            border: 1px solid #CBD5E1;
+            border-radius: 12px;
+            box-shadow: 0 14px 32px rgba(15, 23, 42, 0.14);
+            z-index: 900;
+            max-height: 220px;
+            overflow-y: auto;
+        }
+        .suggestion-item {
+            padding: 10px 14px;
+            font-size: 12.5px;
+            cursor: pointer;
+            border-bottom: 1px solid #F1F5F9;
+            color: var(--brand-navy);
+        }
+        .suggestion-item:last-child { border-bottom: none; }
+        .suggestion-item:hover { background: #EFF6FF; color: var(--brand-blue); }
+
+        .route-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 7px;
+        }
+
+        /* CAR SELECTION CARDS */
+        .cars-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .car-option {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            border: 2px solid var(--border);
+            border-radius: 14px;
+            padding: 12px 14px;
+            cursor: pointer;
+            transition: all 0.2s;
+            background: #FFFFFF;
+        }
+        .car-option:hover { border-color: #93C5FD; }
+        .car-option.selected {
+            border-color: var(--brand-blue);
+            background: #EFF6FF;
+            box-shadow: 0 0 0 3px rgba(11, 79, 216, 0.1);
+        }
+        .car-thumb {
+            width: 82px;
+            height: 54px;
+            object-fit: cover;
+            border-radius: 9px;
+            background: #E2E8F0;
+            flex-shrink: 0;
+        }
+        .car-info { flex: 1; }
+        .car-name {
+            font-size: 14px;
+            font-weight: 800;
+            color: var(--brand-navy);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+        .car-tag {
+            background: #FEF3C7;
+            color: #92400E;
+            font-size: 10px;
+            font-weight: 800;
+            padding: 2px 7px;
+            border-radius: 999px;
+        }
+        .car-spec {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+        .car-price-col {
+            text-align: right;
+            flex-shrink: 0;
+        }
+        .car-price {
+            font-size: 15.5px;
+            font-weight: 900;
+            color: var(--brand-blue);
+        }
+        .car-price-note {
+            font-size: 10.5px;
+            font-weight: 700;
+            color: var(--brand-green);
+        }
+
+        /* CUSTOMER DATA GRID */
+        .cust-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        /* SUMMARY & SUBMIT */
+        .fare-summary {
+            background: linear-gradient(135deg, #0F172A, #1E3A8A);
+            color: #FFFFFF;
+            border-radius: 16px;
+            padding: 16px 18px;
+            margin: 18px 0 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .fare-total-val {
+            font-size: 24px;
+            font-weight: 900;
+            color: #4ADE80;
+            line-height: 1.1;
+        }
+        .btn-submit {
+            width: 100%;
+            height: 52px;
+            border-radius: 14px;
+            border: none;
+            background: linear-gradient(135deg, #0B4FD8, #1D4ED8);
+            color: #FFFFFF;
+            font-size: 15.5px;
+            font-weight: 800;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            box-shadow: 0 10px 24px rgba(11, 79, 216, 0.28);
+            transition: transform 0.15s, box-shadow 0.15s;
+        }
+        .btn-submit:hover { transform: translateY(-1px); box-shadow: 0 14px 28px rgba(11, 79, 216, 0.36); }
+        .btn-submit:disabled { opacity: 0.7; cursor: not-allowed; transform: none; }
+
+        /* RIGHT PANEL: MAP & INFO */
+        .map-sticky {
+            position: sticky;
+            top: 84px;
+        }
+        #bookingMap {
+            width: 100%;
+            height: 380px;
+            border-radius: 16px;
+            border: 1px solid var(--border);
+            z-index: 1;
+        }
+        .route-metrics {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 14px;
+        }
+        .metric-mini {
+            background: #F8FAFC;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 12px 14px;
+        }
+        .metric-mini-label { font-size: 11.5px; color: var(--text-muted); font-weight: 700; }
+        .metric-mini-val { font-size: 17px; font-weight: 900; color: var(--brand-navy); margin-top: 2px; }
+
+        .allin-list {
+            margin-top: 16px;
+            background: #F0FDF4;
+            border: 1px solid #BBF7D0;
+            border-radius: 14px;
+            padding: 14px 16px;
+            font-size: 12.5px;
+            color: #166534;
+        }
+        .allin-list ul { margin: 8px 0 0 18px; line-height: 1.7; }
+
+        /* SUCCESS MODAL */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.65);
+            backdrop-filter: blur(4px);
+            z-index: 2000;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .modal-overlay.show { display: flex; }
+        .modal-box {
+            background: #FFFFFF;
+            border-radius: 22px;
+            max-width: 440px;
+            width: 100%;
+            padding: 32px 26px;
+            text-align: center;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.25);
+        }
+        .trx-badge {
+            display: inline-block;
+            background: #EFF6FF;
+            border: 1.5px solid #93C5FD;
+            color: var(--brand-blue);
+            font-size: 20px;
+            font-weight: 900;
+            padding: 8px 20px;
+            border-radius: 12px;
+            margin: 14px 0;
+            letter-spacing: 1px;
+        }
+
+        @media (max-width: 960px) {
+            .booking-shell { grid-template-columns: 1fr; padding: 16px 14px 48px; }
+            .map-sticky { position: static; }
+            #bookingMap { height: 260px; }
+            .badge-0dp { display: none; }
+        }
+        @media (max-width: 560px) {
+            .mode-grid, .schedule-row, .cust-grid { grid-template-columns: 1fr; }
+            .card { padding: 18px 16px; }
+            .car-thumb { width: 66px; height: 46px; }
+        }
+    </style>
+</head>
+<body>
+
+<header class="topbar">
+    <a href="/" class="brand">
+        <span style="font-size:22px;">🚗</span>
+        <span>DROPOFF.ID</span>
+    </a>
+    <div class="topbar-right">
+        <span class="badge-0dp">🛡️ 0% DP &bull; Bayar di Tujuan</span>
+        <a href="/blog" class="nav-pill">📚 Artikel</a>
+        <a href="/" class="nav-pill">← Beranda</a>
+    </div>
+</header>
+
+<main class="booking-shell">
+    <!-- PANEL KIRI: FORM BOOKING INTERAKTIF -->
+    <section class="card">
+        <h1 class="page-title">Pesan Mobil Drop-Off Privat</h1>
+        <p class="page-sub">Pilih jemput sekarang (seperti Grab/GoCar) atau jadwalkan untuk besok. 100% mobil privat, All-In BBM &amp; Tol.</p>
+
+        <form id="dropoffBookingForm" onsubmit="submitBooking(event)">
+            <!-- 1. PILIH MODE PEMESANAN -->
+            <div class="section-label">⏱️ 1. Kapan Anda Ingin Dijemput?</div>
+            <div class="mode-grid">
+                <button type="button" class="mode-btn active" id="btnModeNow" onclick="setBookingMode('NOW')">
+                    <span class="mode-title">⚡ Pesan Sekarang (Instan)</span>
+                    <span class="mode-desc">Sopir terdekat langsung meluncur menjemput Anda sekarang juga.</span>
+                </button>
+                <button type="button" class="mode-btn" id="btnModeScheduled" onclick="setBookingMode('SCHEDULED')">
+                    <span class="mode-title">📅 Jadwalkan Nanti</span>
+                    <span class="mode-desc">Pilih tanggal &amp; jam tertentu (besok, subuh ke bandara, dll).</span>
+                </button>
+            </div>
+
+            <!-- PANEL TANGGAL & JAM (MUNCUL SAAT MODE JADWALKAN) -->
+            <div class="schedule-box" id="schedulePanel">
+                <div class="schedule-row">
+                    <div>
+                        <label class="field-label" for="pickupDate">Tanggal Penjemputan</label>
+                        <input type="date" id="pickupDate" class="text-input">
+                    </div>
+                    <div>
+                        <label class="field-label" for="pickupTime">Jam Penjemputan (WIB)</label>
+                        <input type="time" id="pickupTime" class="text-input" value="07:00">
+                    </div>
+                </div>
+                <div class="quick-time-chips">
+                    <span style="font-size:11.5px; color:#64748B; font-weight:700; align-self:center;">Pilih Cepat:</span>
+                    <button type="button" class="chip-btn" onclick="setQuickSchedule(1, '04:30')">Besok Subuh (04:30)</button>
+                    <button type="button" class="chip-btn" onclick="setQuickSchedule(1, '08:00')">Besok Pagi (08:00)</button>
+                    <button type="button" class="chip-btn" onclick="setQuickSchedule(1, '16:00')">Besok Sore (16:00)</button>
+                    <button type="button" class="chip-btn" onclick="setQuickSchedule(2, '08:00')">Lusa Pagi (08:00)</button>
+                </div>
+            </div>
+
+            <!-- 2. TITIK JEMPUT & TUJUAN -->
+            <div class="section-label">📍 2. Titik Jemput &amp; Tujuan Antar</div>
+
+            <div class="field-group">
+                <div class="field-label">
+                    <span>🟢 Alamat Penjemputan</span>
+                    <button type="button" class="gps-btn" id="btnUseGps" onclick="detectMyGps()">📍 Ambil Lokasi Saya (GPS)</button>
+                </div>
+                <input type="text" id="pickupInput" class="text-input" placeholder="Ketik alamat jemput (misal: Jakarta Selatan, Bandara Soetta T3, Bekasi...)" autocomplete="off" required>
+                <div class="suggestions-dropdown" id="pickupSuggestions"></div>
+                <div class="route-chips">
+                    <button type="button" class="chip-btn" onclick="selectPresetPoint('pickup', 'Jakarta Selatan, DKI Jakarta', -6.2615, 106.8106)">Jakarta Selatan</button>
+                    <button type="button" class="chip-btn" onclick="selectPresetPoint('pickup', 'Bandara Soekarno-Hatta Terminal 3, Tangerang', -6.1194, 106.6630)">Bandara Soetta T3</button>
+                    <button type="button" class="chip-btn" onclick="selectPresetPoint('pickup', 'Pasteur, Kota Bandung, Jawa Barat', -6.8920, 107.5844)">Bandung Pasteur</button>
+                    <button type="button" class="chip-btn" onclick="selectPresetPoint('pickup', 'Bekasi Barat, Kota Bekasi', -6.2349, 106.9896)">Bekasi</button>
+                </div>
+            </div>
+
+            <div class="field-group">
+                <div class="field-label"><span>🔴 Alamat Tujuan Drop-Off</span></div>
+                <input type="text" id="destInput" class="text-input" placeholder="Ketik tujuan antar (misal: Bandung Dago, Bandara Soetta, Lembang, Jakarta Pusat...)" autocomplete="off" required>
+                <div class="suggestions-dropdown" id="destSuggestions"></div>
+                <div class="route-chips">
+                    <button type="button" class="chip-btn" onclick="selectPresetPoint('dest', 'Kota Bandung, Jawa Barat', -6.9175, 107.6191)">Bandung Kota</button>
+                    <button type="button" class="chip-btn" onclick="selectPresetPoint('dest', 'Bandara Soekarno-Hatta (CGK), Tangerang', -6.1256, 106.6559)">Bandara Soetta</button>
+                    <button type="button" class="chip-btn" onclick="selectPresetPoint('dest', 'Jakarta Pusat, DKI Jakarta', -6.1805, 106.8284)">Jakarta Pusat</button>
+                    <button type="button" class="chip-btn" onclick="selectPresetPoint('dest', 'Lembang, Bandung Barat', -6.8117, 107.6177)">Lembang / Dago</button>
+                    <button type="button" class="chip-btn" onclick="selectPresetPoint('dest', 'Bandara Halim Perdanakusuma, Jakarta Timur', -6.2666, 106.8910)">Bandara Halim</button>
+                </div>
+            </div>
+
+            <!-- 3. PILIH ARMADA -->
+            <div class="section-label" style="margin-top: 18px;">🚘 3. Pilih Armada yang Dibutuhkan</div>
+            <div class="cars-list" id="carsList">
+                <div class="car-option" data-car="avanza" onclick="selectCar('avanza')">
+                    <img src="/assets/veloz.jpg" alt="Toyota All New Avanza / Veloz" class="car-thumb">
+                    <div class="car-info">
+                        <div class="car-name">Toyota All New Avanza / Veloz</div>
+                        <div class="car-spec">👥 1–4 Penumpang &bull; 🧳 3 Koper &bull; Ekonomis &amp; Lincah</div>
+                    </div>
+                    <div class="car-price-col">
+                        <div class="car-price" id="price-avanza">Rp 260.000</div>
+                        <div class="car-price-note">All-In 0% DP</div>
+                    </div>
+                </div>
+
+                <div class="car-option selected" data-car="innova" onclick="selectCar('innova')">
+                    <img src="/assets/innova.jpg" alt="Toyota Innova Reborn" class="car-thumb">
+                    <div class="car-info">
+                        <div class="car-name">Toyota Innova Reborn <span class="car-tag">⭐ Paling Favorit</span></div>
+                        <div class="car-spec">👥 1–6 Penumpang &bull; 🧳 4 Koper &bull; Kabin Senyap &amp; Nyaman</div>
+                    </div>
+                    <div class="car-price-col">
+                        <div class="car-price" id="price-innova">Rp 340.000</div>
+                        <div class="car-price-note">All-In 0% DP</div>
+                    </div>
+                </div>
+
+                <div class="car-option" data-car="hiace" onclick="selectCar('hiace')">
+                    <img src="/assets/hiace.jpg" alt="Toyota HiAce Premio" class="car-thumb">
+                    <div class="car-info">
+                        <div class="car-name">Toyota HiAce Premio</div>
+                        <div class="car-spec">👥 7–12 Penumpang &bull; 🧳 8 Koper &bull; Rombongan / Keluarga Besar</div>
+                    </div>
+                    <div class="car-price-col">
+                        <div class="car-price" id="price-hiace">Rp 410.000</div>
+                        <div class="car-price-note">All-In 0% DP</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4. DATA PEMESAN -->
+            <div class="section-label">👤 4. Data Pemesan</div>
+            <div class="cust-grid">
+                <div class="field-group">
+                    <label class="field-label" for="custName">Nama Lengkap</label>
+                    <input type="text" id="custName" class="text-input" placeholder="Contoh: Budi Santoso" required>
+                </div>
+                <div class="field-group">
+                    <label class="field-label" for="custPhone">Nomor WhatsApp Aktif</label>
+                    <input type="tel" id="custPhone" class="text-input" placeholder="Contoh: 081234567890" required>
+                </div>
+            </div>
+            <div class="field-group">
+                <label class="field-label" for="custNotes">Catatan Tambahan (Opsional)</label>
+                <input type="text" id="custNotes" class="text-input" placeholder="Misal: Bawa 3 koper besar / Nomor penerbangan GA-402 / Patokan pagar hitam">
+            </div>
+
+            <!-- RINGKASAN HARGA & TOMBOL PESAN -->
+            <div class="fare-summary">
+                <div>
+                    <div style="font-size: 11.5px; color: #93C5FD; font-weight: 700;" id="summaryModeLabel">⚡ JEMPUT SEKARANG (INSTAN)</div>
+                    <div style="font-size: 13px; font-weight: 700; margin-top: 2px;" id="summaryCarLabel">Toyota Innova Reborn &bull; All-In BBM + Tol</div>
+                </div>
+                <div style="text-align: right;">
+                    <div style="font-size: 11px; color: #CBD5E1;">Estimasi Tarif All-In</div>
+                    <div class="fare-total-val" id="summaryTotalFare">Rp 340.000</div>
+                </div>
+            </div>
+
+            <button type="submit" class="btn-submit" id="btnSubmitBooking">
+                <span>🚗</span>
+                <span>Konfirmasi &amp; Pesan Mobil (0% DP)</span>
+            </button>
+            <div style="text-align: center; font-size: 11.5px; color: #64748B; margin-top: 10px;">
+                🔒 Privasi terjaga: Nomor WA Anda disensor di aplikasi sopir. Setelah klik pesan, Anda langsung masuk ke halaman <b>Live Tracking &amp; Chat Sopir</b>.
+            </div>
+        </form>
+    </section>
+
+    <!-- PANEL KANAN: PETA RUTE INTERAKTIF OPENSTREETMAP -->
+    <aside class="card map-sticky">
+        <div class="section-label">🗺️ Pratinjau Rute &amp; Estimasi Perjalanan</div>
+        <div id="bookingMap"></div>
+
+        <div class="route-metrics">
+            <div class="metric-mini">
+                <div class="metric-mini-label">Estimasi Jarak Jalan</div>
+                <div class="metric-mini-val" id="metricDistance">45 km</div>
+            </div>
+            <div class="metric-mini">
+                <div class="metric-mini-label">Estimasi Waktu Tempuh</div>
+                <div class="metric-mini-val" id="metricDuration">± 55 menit</div>
+            </div>
+        </div>
+
+        <div class="allin-list">
+            <div style="font-weight: 800; font-size: 13px;">✅ Sudah Termasuk Paket All-In Dropoff.id:</div>
+            <ul>
+                <li><b>100% Mobil Privat</b> (tidak dicampur penumpang lain)</li>
+                <li><b>BBM &amp; Tarif Tol Penuh</b> (bebas biaya tambahan di gerbang tol)</li>
+                <li><b>Jasa &amp; Konsumsi Sopir</b> (tanpa biaya makan sopir)</li>
+                <li><b>0% Uang Muka (DP)</b> — Bayar tunai/transfer setelah tiba di tujuan</li>
+                <li><b>Live GPS Tracking &amp; In-App Chat</b> dengan mitra sopir</li>
+            </ul>
+        </div>
+    </aside>
+</main>
+
+<!-- MODAL SUKSES BOOKING -->
+<div class="modal-overlay" id="successModal">
+    <div class="modal-box">
+        <div style="font-size: 46px;">🎉</div>
+        <h2 style="font-size: 20px; font-weight: 900; color: #0F172A; margin-top: 8px;">Pesanan Berhasil Dibuat!</h2>
+        <p style="font-size: 13px; color: #64748B; margin-top: 6px;">Pesanan Anda telah dikirim ke Radar Mitra Sopir Dropoff.id. Kode pelacakan Anda:</p>
+        <div class="trx-badge" id="modalTrxCode">TRX-XXXX</div>
+        <p style="font-size: 12.5px; color: #334155; margin-bottom: 18px;">Mengalihkan ke halaman <b>Live Tracking &amp; Chat Sopir</b>...</p>
+        <a href="#" id="modalTrackBtn" class="btn-submit" style="text-decoration: none;">📍 Buka Halaman Live Tracking Sekarang &rarr;</a>
+    </div>
+</div>
+
+<script>
+(function() {
+    // STATE BOOKING
+    let bookingMode = 'NOW'; // 'NOW' | 'SCHEDULED'
+    let selectedCarKey = 'innova';
+    let pickupCoord = { lat: -6.2615, lng: 106.8106 }; // Default Jakarta Selatan
+    let destCoord   = { lat: -6.1256, lng: 106.6559 }; // Default Bandara Soetta
+    let currentDistanceKm = 45;
+    let currentDurationMin = 55;
+
+    const CAR_CONFIG = {
+        avanza: { name: 'Toyota All New Avanza / Veloz', baseFare: 120000, perKm: 3600, minFare: 230000 },
+        innova: { name: 'Toyota Innova Reborn',          baseFare: 155000, perKm: 4700, minFare: 310000 },
+        hiace:  { name: 'Toyota HiAce Premio',           baseFare: 200000, perKm: 6200, minFare: 410000 }
+    };
+
+    // Inisialisasi tanggal default besok
+    const tomorrow = new Date(Date.now() + 86400000);
+    const tomorrowStr = tomorrow.toISOString().split('T')[0];
+    const dateInput = document.getElementById('pickupDate');
+    if (dateInput) {
+        dateInput.min = new Date().toISOString().split('T')[0];
+        dateInput.value = tomorrowStr;
+    }
+
+    // Baca parameter URL (misal /pesan?car=avanza atau /pesan?mode=scheduled)
+    const params = new URLSearchParams(window.location.search);
+    const paramCar = (params.get('car') || '').toLowerCase();
+    if (CAR_CONFIG[paramCar]) selectedCarKey = paramCar;
+    if ((params.get('mode') || '').toLowerCase() === 'scheduled') bookingMode = 'SCHEDULED';
+
+    // INISIALISASI PETA LEAFLET (100% OPENSTREETMAP)
+    const map = L.map('bookingMap', { zoomControl: true }).setView([-6.45, 107.15], 9);
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+        attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
+        maxZoom: 19
+    }).addTo(map);
+
+    const pickupIcon = L.divIcon({
+        html: '<div style="width:16px;height:16px;background:#16A34A;border:3px solid #FFF;border-radius:50%;box-shadow:0 2px 6px rgba(0,0,0,0.35);"></div>',
+        iconSize: [16, 16], iconAnchor: [8, 8], className: ''
+    });
+    const destIcon = L.divIcon({
+        html: '<div style="width:16px;height:16px;background:#DC2626;border:3px solid #FFF;border-radius:50%;box-shadow:0 2px 6px rgba(0,0,0,0.35);"></div>',
+        iconSize: [16, 16], iconAnchor: [8, 8], className: ''
+    });
+
+    let pickupMarker = L.marker([pickupCoord.lat, pickupCoord.lng], { icon: pickupIcon }).addTo(map).bindPopup('🟢 Titik Jemput');
+    let destMarker   = L.marker([destCoord.lat, destCoord.lng], { icon: destIcon }).addTo(map).bindPopup('🔴 Tujuan Drop-Off');
+    let routeLine    = null;
+
+    function formatRp(num) {
+        const rounded = Math.round(num / 10000) * 10000;
+        return 'Rp ' + rounded.toLocaleString('id-ID');
+    }
+
+    function calcCarFare(carKey, km) {
+        const cfg = CAR_CONFIG[carKey];
+        // Estimasi All-In (BBM + Tol + Sopir) selaras dengan Matrix Pak Hendra
+        const tollEst = km > 90 ? 95000 : (km > 35 ? 40000 : 25000);
+        const raw = cfg.baseFare + (km * cfg.perKm) + tollEst;
+        return Math.max(cfg.minFare, Math.round(raw / 10000) * 10000);
+    }
+
+    function updateAllPrices() {
+        ['avanza', 'innova', 'hiace'].forEach(key => {
+            const fare = calcCarFare(key, currentDistanceKm);
+            const el = document.getElementById('price-' + key);
+            if (el) el.innerText = formatRp(fare);
+        });
+
+        const selectedFare = calcCarFare(selectedCarKey, currentDistanceKm);
+        document.getElementById('summaryTotalFare').innerText = formatRp(selectedFare);
+        document.getElementById('summaryCarLabel').innerText = CAR_CONFIG[selectedCarKey].name + ' • All-In BBM + Tol';
+
+        const modeEl = document.getElementById('summaryModeLabel');
+        if (bookingMode === 'NOW') {
+            modeEl.innerText = '⚡ JEMPUT SEKARANG (INSTAN — PRIORITAS)';
+        } else {
+            const d = document.getElementById('pickupDate').value || tomorrowStr;
+            const t = document.getElementById('pickupTime').value || '07:00';
+            modeEl.innerText = `📅 TERJADWAL: ${d} Pukul ${t} WIB`;
+        }
+    }
+
+    async function updateRouteAndMap() {
+        pickupMarker.setLatLng([pickupCoord.lat, pickupCoord.lng]);
+        destMarker.setLatLng([destCoord.lat, destCoord.lng]);
+
+        const bounds = L.latLngBounds([[pickupCoord.lat, pickupCoord.lng], [destCoord.lat, destCoord.lng]]);
+        map.fitBounds(bounds, { padding: [36, 36] });
+
+        try {
+            const osrmUrl = `https://router.project-osrm.org/route/v1/driving/${pickupCoord.lng},${pickupCoord.lat};${destCoord.lng},${destCoord.lat}?overview=full&geometries=geojson`;
+            const res = await fetch(osrmUrl);
+            const data = await res.json();
+            if (data.routes && data.routes.length > 0) {
+                const r = data.routes[0];
+                currentDistanceKm = Math.max(5, Math.round(r.distance / 1000));
+                currentDurationMin = Math.max(15, Math.round(r.duration / 60));
+
+                if (routeLine) map.removeLayer(routeLine);
+                routeLine = L.geoJSON(r.geometry, {
+                    style: { color: '#0B4FD8', weight: 5, opacity: 0.85 }
+                }).addTo(map);
+            }
+        } catch (e) {
+            // Fallback Haversine * 1.25 jika OSRM sibuk
+            const R = 6371;
+            const dLat = (destCoord.lat - pickupCoord.lat) * Math.PI / 180;
+            const dLon = (destCoord.lng - pickupCoord.lng) * Math.PI / 180;
+            const a = Math.sin(dLat/2)**2 + Math.cos(pickupCoord.lat*Math.PI/180)*Math.cos(destCoord.lat*Math.PI/180)*Math.sin(dLon/2)**2;
+            currentDistanceKm = Math.max(8, Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a)) * 1.25));
+            currentDurationMin = Math.max(20, Math.round(currentDistanceKm * 1.25));
+        }
+
+        document.getElementById('metricDistance').innerText = currentDistanceKm + ' km';
+        const hrs = Math.floor(currentDurationMin / 60);
+        const mins = currentDurationMin % 60;
+        document.getElementById('metricDuration').innerText = hrs > 0 ? `± ${hrs} jam ${mins} mnt` : `± ${mins} menit`;
+        updateAllPrices();
+    }
+
+    // EXPOSE UI HANDLERS
+    window.setBookingMode = function(mode) {
+        bookingMode = mode;
+        document.getElementById('btnModeNow').classList.toggle('active', mode === 'NOW');
+        document.getElementById('btnModeScheduled').classList.toggle('active', mode === 'SCHEDULED');
+        document.getElementById('schedulePanel').classList.toggle('show', mode === 'SCHEDULED');
+        updateAllPrices();
+    };
+
+    window.setQuickSchedule = function(daysAhead, timeStr) {
+        const dt = new Date(Date.now() + daysAhead * 86400000);
+        document.getElementById('pickupDate').value = dt.toISOString().split('T')[0];
+        document.getElementById('pickupTime').value = timeStr;
+        updateAllPrices();
+    };
+
+    window.selectCar = function(carKey) {
+        if (!CAR_CONFIG[carKey]) return;
+        selectedCarKey = carKey;
+        document.querySelectorAll('.car-option').forEach(el => {
+            el.classList.toggle('selected', el.getAttribute('data-car') === carKey);
+        });
+        updateAllPrices();
+    };
+
+    window.selectPresetPoint = function(which, label, lat, lng) {
+        if (which === 'pickup') {
+            document.getElementById('pickupInput').value = label;
+            pickupCoord = { lat, lng };
+        } else {
+            document.getElementById('destInput').value = label;
+            destCoord = { lat, lng };
+        }
+        updateRouteAndMap();
+    };
+
+    window.detectMyGps = function() {
+        if (!navigator.geolocation) {
+            alert('Browser Anda tidak mendukung deteksi GPS otomatis. Silakan ketik alamat penjemputan secara manual.');
+            return;
+        }
+        const btn = document.getElementById('btnUseGps');
+        btn.innerText = '⏳ Mendeteksi GPS...';
+        navigator.geolocation.getCurrentPosition(async pos => {
+            pickupCoord = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+            try {
+                const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${pickupCoord.lat}&lon=${pickupCoord.lng}&accept-language=id`);
+                const d = await res.json();
+                document.getElementById('pickupInput').value = d.display_name || `${pickupCoord.lat.toFixed(5)}, ${pickupCoord.lng.toFixed(5)}`;
+            } catch (e) {
+                document.getElementById('pickupInput').value = `Lokasi GPS (${pickupCoord.lat.toFixed(5)}, ${pickupCoord.lng.toFixed(5)})`;
+            }
+            btn.innerText = '✅ Lokasi Terdeteksi';
+            updateRouteAndMap();
+            setTimeout(() => { btn.innerText = '📍 Ambil Lokasi Saya (GPS)'; }, 2500);
+        }, () => {
+            alert('Izin lokasi ditolak. Silakan ketik alamat penjemputan secara manual.');
+            btn.innerText = '📍 Ambil Lokasi Saya (GPS)';
+        }, { enableHighAccuracy: true, timeout: 10000 });
+    };
+
+    // AUTOCOMPLETE ALAMAT OPENSTREETMAP (NOMINATIM)
+    function bindAutocomplete(inputId, dropdownId, which) {
+        const input = document.getElementById(inputId);
+        const dd = document.getElementById(dropdownId);
+        let timer = null;
+
+        input.addEventListener('input', () => {
+            clearTimeout(timer);
+            const q = input.value.trim();
+            if (q.length < 3) { dd.style.display = 'none'; return; }
+            timer = setTimeout(async () => {
+                try {
+                    const url = `https://nominatim.openstreetmap.org/search?format=json&countrycodes=id&limit=5&q=${encodeURIComponent(q)}`;
+                    const res = await fetch(url);
+                    const items = await res.json();
+                    if (!items || items.length === 0) { dd.style.display = 'none'; return; }
+                    dd.innerHTML = items.map((it, idx) => `
+                        <div class="suggestion-item" data-idx="${idx}">📍 ${it.display_name}</div>
+                    `).join('');
+                    dd.style.display = 'block';
+                    dd.querySelectorAll('.suggestion-item').forEach(el => {
+                        el.addEventListener('click', () => {
+                            const chosen = items[Number(el.getAttribute('data-idx'))];
+                            input.value = chosen.display_name;
+                            dd.style.display = 'none';
+                            if (which === 'pickup') pickupCoord = { lat: parseFloat(chosen.lat), lng: parseFloat(chosen.lon) };
+                            else destCoord = { lat: parseFloat(chosen.lat), lng: parseFloat(chosen.lon) };
+                            updateRouteAndMap();
+                        });
+                    });
+                } catch (e) { dd.style.display = 'none'; }
+            }, 380);
+        });
+
+        document.addEventListener('click', (e) => {
+            if (!input.contains(e.target) && !dd.contains(e.target)) dd.style.display = 'none';
+        });
+    }
+
+    bindAutocomplete('pickupInput', 'pickupSuggestions', 'pickup');
+    bindAutocomplete('destInput', 'destSuggestions', 'dest');
+
+    document.getElementById('pickupDate')?.addEventListener('change', updateAllPrices);
+    document.getElementById('pickupTime')?.addEventListener('change', updateAllPrices);
+
+    // SUBMIT PESANAN KE API/ORDERS.PHP
+    window.submitBooking = async function(e) {
+        e.preventDefault();
+        const pickupAddress = document.getElementById('pickupInput').value.trim();
+        const destAddress   = document.getElementById('destInput').value.trim();
+        const custName      = document.getElementById('custName').value.trim();
+        const custPhone     = document.getElementById('custPhone').value.trim();
+        const custNotes     = document.getElementById('custNotes').value.trim();
+
+        if (!pickupAddress || !destAddress || !custName || !custPhone) {
+            alert('Mohon lengkapi alamat jemput, tujuan, nama, dan nomor WhatsApp Anda.');
+            return;
+        }
+
+        let pickupDatetime = '';
+        if (bookingMode === 'NOW') {
+            const now = new Date();
+            const pad = n => String(n).padStart(2, '0');
+            pickupDatetime = `${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:00`;
+        } else {
+            const d = document.getElementById('pickupDate').value || tomorrowStr;
+            const t = document.getElementById('pickupTime').value || '07:00';
+            pickupDatetime = `${d} ${t}:00`;
+        }
+
+        const totalFare = calcCarFare(selectedCarKey, currentDistanceKm);
+        const btn = document.getElementById('btnSubmitBooking');
+        const origHtml = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = '<span>⏳</span><span>Mengirim Pesanan ke Radar Sopir...</span>';
+
+        try {
+            const res = await fetch('/api/orders.php?action=create', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    booking_mode: bookingMode,
+                    customer_name: custName,
+                    customer_phone: custPhone,
+                    pickup_address: pickupAddress,
+                    destination_address: destAddress,
+                    pickup_datetime: pickupDatetime,
+                    car_type: CAR_CONFIG[selectedCarKey].name,
+                    total_fare: totalFare,
+                    distance_km: currentDistanceKm,
+                    notes: custNotes
+                })
+            });
+            const data = await res.json();
+            if (data.success && data.order && data.order.tracking_code) {
+                const code = data.order.tracking_code;
+                const trackUrl = '/trip/' + code;
+                document.getElementById('modalTrxCode').innerText = code;
+                document.getElementById('modalTrackBtn').href = trackUrl;
+                document.getElementById('successModal').classList.add('show');
+                setTimeout(() => { window.location.href = trackUrl; }, 1800);
+            } else {
+                alert('⚠️ Gagal membuat pesanan: ' + (data.message || 'Silakan coba lagi.'));
+                btn.disabled = false;
+                btn.innerHTML = origHtml;
+            }
+        } catch (err) {
+            alert('❌ Koneksi terganggu: ' + err.message);
+            btn.disabled = false;
+            btn.innerHTML = origHtml;
+        }
+    };
+
+    // Init UI state
+    setBookingMode(bookingMode);
+    selectCar(selectedCarKey);
+    updateRouteAndMap();
+})();
+</script>
+
+<!-- Visitor Analytics Tracker -->
+<script src="/api/tracker.php?mode=js" defer></script>
+</body>
+</html>

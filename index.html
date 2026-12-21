@@ -1306,6 +1306,7 @@
                 <li><a href="#keunggulan" class="desktop-nav-link">Keunggulan</a></li>
                 <li><a href="/blog" class="desktop-nav-link">Artikel & Panduan</a></li>
                 <li><a href="#faq" class="desktop-nav-link">FAQ</a></li>
+                <li><a href="/pesan" class="desktop-nav-link" style="background:#0B4FD8; color:#FFF; padding:8px 16px; border-radius:999px;">🚗 Pesan Mobil</a></li>
             </ul>
         </nav>
 
@@ -1880,14 +1881,11 @@
             quickBook(car.name, `Halo Admin Dropoff.id, saya mau Pesan Cepat Drop-Off ${car.name}. Mohon info armada ya.`);
         }
 
-        // FUNGSI PESAN CEPAT: CATAT LEAD DIAM-DIAM & BUKA WHATSAPP
+        // FUNGSI PESAN CEPAT: CATAT LEAD & ARAHKAN KE FORM BOOKING (/pesan)
         function quickBook(carName, customMsg) {
-            const phone = window.dropoffHotlineWa || '6281234567891'; // WhatsApp Hotline Resmi
-            const msg = customMsg || `Halo Admin Dropoff.id, saya mau Pesan Cepat Drop-Off ${carName || 'mobil'}. Mohon info tarif dan kesiapan armada ya.`;
-            
             // Catat Lead di Background secara asinkron ke Flat-File JSON Hostinger
             try {
-                const payload = JSON.stringify({ car: carName || 'Mobil Pilihan', route: 'Pesan Cepat Web', source: 'index.html' });
+                const payload = JSON.stringify({ car: carName || 'Mobil Pilihan', route: 'Form Booking Web', source: 'index.html' });
                 if (navigator.sendBeacon) {
                     const blob = new Blob([payload], { type: 'application/json' });
                     navigator.sendBeacon('/api/leads.php?action=record_click', blob);
@@ -1901,8 +1899,13 @@
                 }
             } catch(e) {}
 
-            const targetUrl = `https://wa.me/${phone}?text=${encodeURIComponent(msg)}`;
-            window.open(targetUrl, '_blank');
+            let carParam = '';
+            const lower = String(carName || '').toLowerCase();
+            if (lower.includes('avanza') || lower.includes('veloz')) carParam = '?car=avanza';
+            else if (lower.includes('innova')) carParam = '?car=innova';
+            else if (lower.includes('hiace')) carParam = '?car=hiace';
+
+            window.location.href = '/pesan' + carParam;
         }
 
         // Accordion FAQ Toggle

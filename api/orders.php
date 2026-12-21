@@ -164,18 +164,27 @@ if ($action === 'auction' || ($_SERVER['REQUEST_METHOD'] === 'GET' && empty($act
     }
 }
 
-// 2. BUAT PESANAN BARU (DARI FORM BOOKING WEB)
+// 2. BUAT PESANAN BARU (DARI FORM BOOKING WEB /pesan)
 if ($action === 'create' || ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === '')) {
     $input = json_decode(file_get_contents('php://input'), true) ?? $_POST;
 
+    $bookingMode = strtoupper(trim($input['booking_mode'] ?? 'NOW'));
+    $isEmergency = ($bookingMode === 'NOW') ? 1 : 0;
     $custName = trim($input['customer_name'] ?? '');
     $custPhone = trim($input['customer_phone'] ?? '');
     $pickup = trim($input['pickup_address'] ?? '');
     $dest = trim($input['destination_address'] ?? '');
-    $pickupTime = $input['pickup_datetime'] ?? date('Y-m-d H:i:s', strtotime('+1 day 08:00'));
-    $carType = $input['car_type'] ?? 'Toyota Innova Reborn';
+    $notes = trim($input['notes'] ?? '');
+    $pickupTime = trim($input['pickup_datetime'] ?? '');
+    if ($pickupTime === '') {
+        $pickupTime = ($bookingMode === 'NOW')
+            ? date('Y-m-d H:i:s')
+            : date('Y-m-d H:i:s', strtotime('+1 day 08:00'));
+    }
+    $carType = trim($input['car_type'] ?? 'Toyota Innova Reborn');
     $routeId = intval($input['route_id'] ?? 1);
-    $totalFare = floatval($input['total_fare'] ?? 750000);
+    $totalFare = floatval($input['total_fare'] ?? 340000);
+    $distanceKm = intval($input['distance_km'] ?? 0);
     $commission = $totalFare * 0.10; // 10% hak admin
     $trackingCode = generateTrackingCode();
 
@@ -183,20 +192,56 @@ if ($action === 'create' || ($_SERVER['REQUEST_METHOD'] === 'POST' && $action ==
         sendJson(['success' => false, 'message' => 'Semua kolom wajib diisi'], 400);
     }
 
+    // Gabungkan catatan pelanggan agar langsung terbaca oleh sopir di Radar
+    $pickupWithNote = $pickup;
+    $modeTag = ($bookingMode === 'NOW') ? '[JEMPUT SEKARANG]' : '[TERJADWAL]';
+    if ($notes !== '') {
+        $pickupWithNote .= " | {$modeTag} Catatan: {$notes}";
+    } else {
+        $pickupWithNote .= " | {$modeTag}";
+    }
+
+    $trackUrl = "https://dropoff.id/trip/{$trackingCode}";
+    $waMsg = "✅ *PESANAN DROPOFF.ID DITERIMA*\n\n"
+        . "Kode Tracking: *{$trackingCode}*\n"
+        . "Mode: " . ($bookingMode === 'NOW' ? '⚡ Jemput Sekarang (Instan)' : '📅 Terjadwal (' . $pickupTime . ' WIB)') . "\n"
+        . "Armada: *{$carType}*\n"
+        . "Jemput: {$pickup}\n"
+        . "Tujuan: {$dest}\n"
+        . "Estimasi All-In: *Rp " . number_format($totalFare, 0, ',', '.') . "* (0% DP, Bayar di Tujuan)\n\n"
+        . "📍 Pantau posisi sopir & chat langsung di sini:\n{$trackUrl}";
+
     try {
         if ($pdo) {
-            $stmt = $pdo->prepare("
-                INSERT INTO orders (
-                    tracking_code, route_id, customer_name, customer_phone,
-                    pickup_address, destination_address, pickup_datetime,
-                    car_type, total_fare, admin_commission, status
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'AUCTION')
-            ");
-            $stmt->execute([
-                $trackingCode, $routeId, $custName, $custPhone,
-                $pickup, $dest, $pickupTime, $carType, $totalFare, $commission
-            ]);
+            try {
+                $stmt = $pdo->prepare("
+                    INSERT INTO orders (
+                        tracking_code, route_id, customer_name, customer_phone,
+                        pickup_address, destination_address, pickup_datetime,
+                        car_type, total_fare, admin_commission, is_emergency, status
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'AUCTION')
+                ");
+                $stmt->execute([
+                    $trackingCode, $routeId, $custName, $custPhone,
+                    $pickupWithNote, $dest, $pickupTime, $carType, $totalFare, $commission, $isEmergency
+                ]);
+            } catch (Throwable $colErr) {
+                // Fallback jika kolom is_emergency belum ada di tabel orders
+                $stmt = $pdo->prepare("
+                    INSERT INTO orders (
+                        tracking_code, route_id, customer_name, customer_phone,
+                        pickup_address, destination_address, pickup_datetime,
+                        car_type, total_fare, admin_commission, status
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'AUCTION')
+                ");
+                $stmt->execute([
+                    $trackingCode, $routeId, $custName, $custPhone,
+                    $pickupWithNote, $dest, $pickupTime, $carType, $totalFare, $commission
+                ]);
+            }
             $orderId = $pdo->lastInsertId();
+
+            sendWhatsAppNotification($custPhone, $waMsg);
 
             sendJson([
                 'success' => true,
@@ -204,7 +249,10 @@ if ($action === 'create' || ($_SERVER['REQUEST_METHOD'] === 'POST' && $action ==
                 'order' => [
                     'id' => $orderId,
                     'tracking_code' => $trackingCode,
+                    'tracking_url' => '/trip/' . $trackingCode,
+                    'booking_mode' => $bookingMode,
                     'total_fare' => $totalFare,
+                    'distance_km' => $distanceKm,
                     'status' => 'AUCTION'
                 ]
             ]);
@@ -215,20 +263,26 @@ if ($action === 'create' || ($_SERVER['REQUEST_METHOD'] === 'POST' && $action ==
             $newOrder = [
                 'id' => time(),
                 'tracking_code' => $trackingCode,
+                'tracking_url' => '/trip/' . $trackingCode,
+                'booking_mode' => $bookingMode,
+                'is_emergency' => $isEmergency,
                 'customer_name' => $custName,
                 'customer_phone' => $custPhone,
                 'customer_phone_masked' => $maskedPhone,
-                'pickup_address' => $pickup,
+                'pickup_address' => $pickupWithNote,
                 'destination_address' => $dest,
                 'pickup_datetime' => $pickupTime,
                 'car_type' => $carType,
                 'total_fare' => $totalFare,
+                'distance_km' => $distanceKm,
                 'admin_commission' => $commission,
                 'status' => 'AUCTION',
                 'created_at' => date('Y-m-d H:i:s')
             ];
             $store[$trackingCode] = $newOrder;
             saveFlatStore($store);
+
+            sendWhatsAppNotification($custPhone, $waMsg);
 
             sendJson([
                 'success' => true,
