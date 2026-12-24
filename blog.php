@@ -94,6 +94,10 @@ $latestDateLabel = $totalArticles > 0 ? $articles[0]['date_label'] : date('d M Y
     <title>Artikel &amp; Panduan Sewa Mobil Drop-Off Antar Kota | Dropoff.id</title>
     <meta name="description" content="Kumpulan lengkap <?= $totalArticles ?> artikel panduan tarif tol, rute drop-off Jakarta, Bandung, Bandara Soekarno-Hatta (Soetta), Halim, Puncak, dan Jabodetabek All-In tanpa DP di Dropoff.id.">
     <link rel="canonical" href="https://dropoff.id/blog">
+    <link rel="icon" href="/favicon.ico" sizes="any">
+    <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/assets/favicon-16x16.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">
     <meta property="og:title" content="Artikel &amp; Panduan Perjalanan Drop-Off Privat | Dropoff.id">
     <meta property="og:description" content="Jelajahi <?= $totalArticles ?> panduan rute, rincian tarif tol, dan tips sewa mobil drop-off antar kota All-In 0% DP.">
     <meta property="og:type" content="website">
@@ -453,7 +457,7 @@ $latestDateLabel = $totalArticles > 0 ? $articles[0]['date_label'] : date('d M Y
 
 <header class="topbar">
     <a href="/" class="topbar-brand">
-        <span style="font-size:22px;">🚗</span>
+        <img src="/assets/logo.png" alt="Dropoff.id" style="width:32px;height:32px;border-radius:8px;object-fit:cover;">
         <span>DROPOFF.ID</span>
     </a>
 
